@@ -3,6 +3,7 @@ import { Montserrat } from "next/font/google";
 import { SITE_URL, site } from "@/data/site";
 import { DEFAULT_WORKS, getContent } from "@/lib/content";
 import { SiteContentProvider } from "@/components/SiteContent";
+import Analytics from "@/components/Analytics";
 import "./globals.css";
 
 // Montserrat: тот же шрифт, что на плакатах и прайсах FOX (жирные заголовки капсом).
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   verification: {
     // коды подтверждения из Google Search Console и Яндекс Вебмастера (переменные в Vercel)
     ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
-    ...(process.env.YANDEX_VERIFICATION ? { yandex: process.env.YANDEX_VERIFICATION } : {}),
+    yandex: process.env.YANDEX_VERIFICATION || "606e1fe412b1370f", // Яндекс Вебмастер (ещё и файл public/yandex_606e1fe412b1370f.html)
   },
   title: site.title,
   description: "Ремонт двигателя, подвески, ТО, шиномонтаж и аквабласт. Лисий Нос, ежедневно 10:00-21:00. Рейтинг 5,0 на Яндекс Картах.",
@@ -37,6 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
         <SiteContentProvider value={value}>{children}</SiteContentProvider>
+        <Analytics />
       </body>
     </html>
   );

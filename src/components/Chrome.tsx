@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { site } from "@/data/site";
 import Logo from "./Logo";
+import { CookieSettings } from "./Analytics";
 import Book from "./Book";
 import LeadDialog from "./LeadDialog";
 import MobileNav from "./MobileNav";
@@ -53,7 +54,7 @@ export function Footer() {
           </div>
         </div>
         <div className="wrap foot-base">
-          <span>© {new Date().getFullYear()} FOX Car Service</span>
+          <span>© {new Date().getFullYear()} FOX Car Service · <CookieSettings /></span>
           <Link className="foot-staff" href="/admin" rel="nofollow">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
             Кабинет мастеров
