@@ -8,6 +8,7 @@ import { rub, zones } from "@/data/services";
 import { reviews } from "@/data/reviews";
 import type { Article } from "@/data/articles";
 import type { Booking, BookingStatus, Content, Work } from "@/lib/content";
+import { livePromos, mergeZones, type Promo } from "@/lib/catalog";
 
 const MON = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 const WD = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
@@ -27,6 +28,9 @@ const ERR: Record<string, string> = {
   read: "Не получилось прочитать данные. Обновите страницу.",
   write: "Не получилось сохранить. Попробуйте ещё раз.",
   too_big: "Фото слишком большое.",
+  service_empty: "Напишите название услуги.",
+  service_exists: "Такая услуга в этом разделе уже есть.",
+  promo_empty: "У акции должен быть заголовок.",
 };
 const errText = (e: string) => ERR[e] ?? "Что-то пошло не так. Попробуйте ещё раз.";
 
@@ -216,21 +220,33 @@ function AddBooking({ tgOn, onDone, onErr }: { tgOn: boolean; onDone: (l: Bookin
 /* ---------- Цены ---------- */
 function Prices({ ctx, setCtx, onErr }: { ctx: Ctx; setCtx: Setter; onErr: OnErr }) {
   const [saved, setSaved] = useState("");
+  const [err, setErr] = useState("");
+  const [add, setAdd] = useState<Record<string, { name: string; price: string }>>({});
   const map = ctx.content.prices;
-  const save = (body: object, note: string) => api<Ctx>("/api/admin/content", body).then((r) => { setCtx((c) => ({ ...c, content: r.content })); setSaved(note); }).catch(onErr);
+  const list = mergeZones(ctx.content.extraServices ?? [], ctx.content.hiddenServices ?? []);
+  const base = (zone: string, name: string) => zones.find((z) => z.id === zone)?.services.find((s) => s.name === name)?.price;
+  const isExtra = (zone: string, name: string) => (ctx.content.extraServices ?? []).some((e) => e.zone === zone && e.name === name);
+  const save = (body: object, note: string) => {
+    setErr("");
+    return api<Ctx>("/api/admin/content", body).then((r) => { setCtx((c) => ({ ...c, content: r.content })); setSaved(note); return true; })
+      .catch((x) => { if (x instanceof AuthError) onErr(x); else setErr(errText((x as Error).message)); return false; });
+  };
+  const hidden = ctx.content.hiddenServices ?? [];
   return (
     <>
-      <p className="muted adm-hint">Все цены на сайте берутся отсюда: блок услуг, первый экран и поиск. Измените цену и уйдите из поля, и через пару секунд она обновится у всех посетителей. Пустое поле = «по запросу» / «цена после осмотра».</p>
-      {zones.map((z) => (
+      <p className="muted adm-hint">Все цены на сайте берутся отсюда: блок услуг, первый экран и поиск. Измените цену и уйдите из поля, через пару секунд она обновится у всех. Пустое поле = «по запросу». Новую услугу добавьте внизу раздела.</p>
+      {saved && <p className="saved" role="status">Сохранено: {saved}</p>}
+      {err && <p className="err" role="alert">{err}</p>}
+      {list.map((z) => (
         <section key={z.id} className="adm-card">
           <h3>{z.title}</h3>
           <ul className="adm-prices">
             {z.services.map((s) => {
               const k = `${z.id}/${s.name}`;
-              const v = k in map ? map[k] ?? undefined : s.price;
+              const v = k in map ? map[k] ?? undefined : base(z.id, s.name);
               return (
                 <li key={k}>
-                  <span>{s.name}</span>
+                  <span>{s.name}{isExtra(z.id, s.name) && <small className="changed"> · новая</small>}</span>
                   <label>
                     от
                     <input inputMode="numeric" defaultValue={v ?? ""} key={`${k}-${v}`} placeholder="по запросу"
@@ -242,17 +258,106 @@ function Prices({ ctx, setCtx, onErr }: { ctx: Ctx; setCtx: Setter; onErr: OnErr
                       }} />
                     ₽
                   </label>
-                  {k in map ? <small className="changed">изменено</small> : <small />}
+                  <button className="link adm-del" onClick={() => { if (confirm(`Убрать «${s.name}» с сайта?`)) save({ op: "removeService", zone: z.id, name: s.name }, `«${s.name}» убрана`); }} aria-label={`Убрать ${s.name}`}>Убрать</button>
                 </li>
               );
             })}
           </ul>
+          <form className="adm-add" onSubmit={async (e) => {
+            e.preventDefault();
+            const f = add[z.id] ?? { name: "", price: "" };
+            if (!f.name.trim()) return;
+            const n = f.price.replace(/\D/g, "");
+            if (await save({ op: "addService", zone: z.id, name: f.name.trim(), price: n ? Number(n) : null }, `«${f.name.trim()}» добавлена`)) setAdd({ ...add, [z.id]: { name: "", price: "" } });
+          }}>
+            <input placeholder="Новая услуга, например «Замена помпы»" value={add[z.id]?.name ?? ""} onChange={(e) => setAdd({ ...add, [z.id]: { name: e.target.value, price: add[z.id]?.price ?? "" } })} maxLength={120} />
+            <input placeholder="Цена от, ₽" inputMode="numeric" value={add[z.id]?.price ?? ""} onChange={(e) => setAdd({ ...add, [z.id]: { name: add[z.id]?.name ?? "", price: e.target.value } })} />
+            <button className="btn sm" type="submit">＋ Добавить</button>
+          </form>
+          {hidden.filter((h) => h.startsWith(`${z.id}/`)).length > 0 && (
+            <p className="muted adm-small adm-hidden">Убраны с сайта: {hidden.filter((h) => h.startsWith(`${z.id}/`)).map((h) => (
+              <button key={h} className="link" onClick={() => save({ op: "restoreService", key: h }, `«${h.slice(z.id.length + 1)}» возвращена`)}>{h.slice(z.id.length + 1)} ↩</button>
+            ))}</p>
+          )}
         </section>
       ))}
       <div className="row">
-        <button className="btn ghost" onClick={() => { if (confirm("Вернуть все цены к исходным из прайса?")) save({ op: "resetPrices" }, "цены сброшены к исходным"); }}>Вернуть исходные цены</button>
-        {saved && <span className="saved" role="status">Сохранено: {saved}</span>}
+        <button className="btn ghost" onClick={() => { if (confirm("Вернуть все цены к исходным из прайса? Добавленные услуги останутся, но без цен.")) save({ op: "resetPrices" }, "цены сброшены к исходным"); }}>Вернуть исходные цены</button>
       </div>
+    </>
+  );
+}
+
+/* ---------- Акции ---------- */
+const NO_PROMO: Partial<Promo> = { title: "", text: "", price: "", until: "", photo: "", active: true };
+function Promos({ ctx, setCtx, onErr }: { ctx: Ctx; setCtx: Setter; onErr: OnErr }) {
+  const [edit, setEdit] = useState<Partial<Promo> | null>(null);
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
+  const promos = ctx.content.promos ?? [];
+  const live = new Set(livePromos(promos).map((p) => p.id));
+  const save = (body: object) => api<Ctx>("/api/admin/content", body).then((r) => setCtx((c) => ({ ...c, content: r.content })));
+
+  if (edit) {
+    const set = (k: keyof Promo) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setEdit({ ...edit, [k]: e.target.value });
+    return (
+      <form className="adm-form" onSubmit={async (e) => {
+        e.preventDefault(); setBusy("save"); setErr("");
+        try { await save({ op: "savePromo", promo: edit }); setEdit(null); setMsg("Акция сохранена."); }
+        catch (x) { if (x instanceof AuthError) onErr(x); else setErr(errText((x as Error).message)); }
+        finally { setBusy(""); }
+      }}>
+        <h3>{edit.id ? "Изменить акцию" : "Новая акция"}</h3>
+        <label>Заголовок *<input required value={edit.title} onChange={set("title")} placeholder="Шиномонтаж со скидкой 20%" maxLength={120} /></label>
+        <div className="adm-grid">
+          <label>Цена или скидка<input value={edit.price} onChange={set("price")} placeholder="−20% или 1 990 ₽" maxLength={40} /></label>
+          <label>Действует до<input type="date" value={edit.until} onChange={set("until")} /></label>
+        </div>
+        <label>Условия<textarea rows={3} value={edit.text} onChange={set("text")} placeholder="Для легковых R13–R17 при записи через сайт" maxLength={600} /></label>
+        <label>Фото (по желанию)
+          <input type="file" accept="image/*" onChange={async (e) => {
+            const file = e.target.files?.[0]; if (!file) return;
+            setBusy("photo");
+            try { const url = await uploadPhoto(file, "works"); setEdit((x) => x && { ...x, photo: url }); } catch (x) { onErr(x); } finally { setBusy(""); }
+          }} />
+        </label>
+        {edit.photo && <div className="row"><img className="adm-prev" src={edit.photo} alt="" /><button type="button" className="link" onClick={() => setEdit({ ...edit, photo: "" })}>Убрать фото</button></div>}
+        <label className="check adm-check-row"><input type="checkbox" checked={edit.active !== false} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> <span>Показывать на сайте</span></label>
+        <p className="muted adm-small">Когда срок пройдёт, акция сама исчезнет с сайта. Пустая дата — без срока.</p>
+        {err && <p className="err" role="alert">{err}</p>}
+        <div className="row">
+          <button className="btn" type="submit" disabled={!!busy}>{busy === "save" ? "Сохраняем…" : busy === "photo" ? "Загружаем фото…" : "Сохранить"}</button>
+          <button type="button" className="btn ghost" onClick={() => { setEdit(null); setErr(""); }}>Отмена</button>
+        </div>
+      </form>
+    );
+  }
+
+  return (
+    <>
+      <div className="adm-actions">
+        <button className="btn" onClick={() => { setMsg(""); setEdit({ ...NO_PROMO }); }}>＋ Новая акция</button>
+      </div>
+      <p className="muted adm-hint">Акции показываются на главной отдельным блоком сразу после первого экрана. Если активных акций нет, блока на сайте не видно.</p>
+      {msg && <p className="saved" role="status">{msg}</p>}
+      {!promos.length ? <p className="muted adm-empty">Акций пока нет.</p> : (
+        <ul className="adm-card adm-list">
+          {promos.map((p) => (
+            <li key={p.id}>
+              <div>
+                <b>{p.title}{p.price ? ` · ${p.price}` : ""}</b>
+                <span>{live.has(p.id) ? "На сайте" : p.active ? "Срок прошёл" : "Скрыта"}{p.until ? ` · до ${p.until.split("-").reverse().join(".")}` : " · без срока"}</span>
+              </div>
+              <div className="adm-li-act">
+                <button className="btn ghost sm" onClick={() => { setMsg(""); setEdit({ ...p }); }}>Изменить</button>
+                <button className="link" onClick={() => save({ op: "savePromo", promo: { ...p, active: !p.active } }).catch(onErr)}>{p.active ? "Скрыть" : "Показать"}</button>
+                <button className="link" onClick={() => { if (confirm(`Удалить акцию «${p.title}»?`)) save({ op: "deletePromo", id: p.id }).then(() => setMsg("Акция удалена.")).catch(onErr); }}>Удалить</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }
@@ -441,7 +546,7 @@ function Settings({ onErr }: { onErr: OnErr }) {
   );
 }
 
-const TABS = [["bookings", "Записи"], ["prices", "Цены"], ["works", "Работы"], ["articles", "Статьи"], ["reviews", "Отзывы"], ["settings", "Настройки"]] as const;
+const TABS = [["bookings", "Записи"], ["prices", "Цены"], ["promos", "Акции"], ["works", "Работы"], ["articles", "Статьи"], ["reviews", "Отзывы"], ["settings", "Настройки"]] as const;
 
 export default function Admin() {
   const [auth, setAuth] = useState<boolean | null>(null);
@@ -480,6 +585,7 @@ export default function Admin() {
         {tab !== "bookings" && tab !== "settings" && (!ctx ? <p className="muted">Загружаем…</p> : (
           <>
             {tab === "prices" && <Prices ctx={ctx} setCtx={set} onErr={onErr} />}
+            {tab === "promos" && <Promos ctx={ctx} setCtx={set} onErr={onErr} />}
             {tab === "works" && <Works ctx={ctx} setCtx={set} onErr={onErr} />}
             {tab === "articles" && <Articles ctx={ctx} setCtx={set} onErr={onErr} />}
             {tab === "reviews" && <Reviews ctx={ctx} setCtx={set} onErr={onErr} />}

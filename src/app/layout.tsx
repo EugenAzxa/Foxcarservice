@@ -25,7 +25,7 @@ const ldBase = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const c = await getContent();
   const ld = { ...ldBase, aggregateRating: { "@type": "AggregateRating", ratingValue: Number(c.badge.rating.replace(",", ".")), ratingCount: c.badge.votes } };
-  const value = { prices: c.prices, badge: c.badge, hiddenReviews: c.hiddenReviews, works: c.works ?? DEFAULT_WORKS };
+  const value = { prices: c.prices, badge: c.badge, hiddenReviews: c.hiddenReviews, works: c.works ?? DEFAULT_WORKS, extraServices: c.extraServices, hiddenServices: c.hiddenServices, promos: c.promos };
   return (
     <html lang="ru" className={font.variable}>
       <body>

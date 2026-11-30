@@ -3,6 +3,8 @@
 import { guard } from "@/lib/auth";
 import { blobReady, DEFAULT_WORKS, mergeArticles, readContent, updateContent, type Content, type Work } from "@/lib/content";
 import { articles as baseArticles, type Article } from "@/data/articles";
+import { zones as baseZones } from "@/data/services";
+import { mergeZones, serviceKey, type Promo } from "@/lib/catalog";
 
 const str = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 const TR: Record<string, string> = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya" };
@@ -23,7 +25,12 @@ type Op =
   | { op: "saveArticle"; article: Partial<Article>; prevSlug?: string }
   | { op: "deleteArticle"; slug: string }
   | { op: "addWork"; work: Partial<Work> }
-  | { op: "removeWork"; id: string };
+  | { op: "removeWork"; id: string }
+  | { op: "addService"; zone: string; name: string; price: number | null }
+  | { op: "removeService"; zone: string; name: string }
+  | { op: "restoreService"; key: string }
+  | { op: "savePromo"; promo: Partial<Promo> }
+  | { op: "deletePromo"; id: string };
 
 export async function POST(req: Request) {
   const no = await guard(); if (no) return no;
@@ -87,6 +94,42 @@ export async function POST(req: Request) {
         return c;
       }
       case "removeWork": c.works = (c.works ?? DEFAULT_WORKS).filter((w) => w.id !== b.id); return c;
+      case "addService": {
+        const zone = str(b.zone, 40), name = str(b.name, 120);
+        if (!baseZones.some((z) => z.id === zone) || !name) { err = "service_empty"; return; }
+        const key = serviceKey(zone, name);
+        const exists = mergeZones(c.extraServices, c.hiddenServices).find((z) => z.id === zone)!.services.some((s) => s.name.toLowerCase() === name.toLowerCase());
+        if (exists) { err = "service_exists"; return; }
+        const wasHiddenBase = c.hiddenServices.includes(key);
+        c.hiddenServices = c.hiddenServices.filter((x) => x !== key);
+        if (!wasHiddenBase) c.extraServices = [...c.extraServices, { zone, name }];
+        const v = b.price === null || b.price === undefined ? null : Math.max(0, Math.round(Number(b.price)));
+        c.prices = { ...c.prices, [key]: Number.isFinite(v as number) ? v : null };
+        return c;
+      }
+      case "removeService": {
+        const zone = str(b.zone, 40), name = str(b.name, 120), key = serviceKey(zone, name);
+        const isExtra = c.extraServices.some((e) => e.zone === zone && e.name === name);
+        if (isExtra) {
+          c.extraServices = c.extraServices.filter((e) => !(e.zone === zone && e.name === name));
+          const { [key]: _drop, ...rest } = c.prices; void _drop; c.prices = rest;
+        } else c.hiddenServices = [...new Set([...c.hiddenServices, key])];
+        return c;
+      }
+      case "restoreService": c.hiddenServices = c.hiddenServices.filter((x) => x !== str(b.key, 200)); return c;
+      case "savePromo": {
+        const p = b.promo;
+        const title = str(p.title, 120);
+        if (!title) { err = "promo_empty"; return; }
+        const until = /^\d{4}-\d{2}-\d{2}$/.test(str(p.until, 10)) ? str(p.until, 10) : "";
+        const rec: Promo = {
+          id: str(p.id, 40) || `p${Date.now()}`, title, text: str(p.text, 600), price: str(p.price, 40), until,
+          active: p.active !== false, ...(str(p.photo, 500) ? { photo: str(p.photo, 500) } : {}),
+        };
+        c.promos = c.promos.some((x) => x.id === rec.id) ? c.promos.map((x) => (x.id === rec.id ? rec : x)) : [rec, ...c.promos];
+        return c;
+      }
+      case "deletePromo": c.promos = c.promos.filter((x) => x.id !== b.id); return c;
     }
   };
 

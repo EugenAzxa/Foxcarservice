@@ -11,6 +11,7 @@ import { Footer, Header } from "./Chrome";
 import ArticlesTeaser from "./ArticlesTeaser";
 import HeroSearch from "./HeroSearch";
 import Messengers from "./Messengers";
+import Promos from "./Promos";
 import { getContent } from "@/lib/content";
 
 // Только то, что подтверждено карточкой Яндекса и отзывами клиентов.
@@ -85,6 +86,7 @@ export default async function Sections() {
         </div>
       </section>
 
+      <Promos />
       <Reviews />
       <Prices />
 

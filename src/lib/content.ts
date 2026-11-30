@@ -7,6 +7,7 @@ import { del, get, list, put } from "@vercel/blob";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { articles as baseArticles, type Article } from "@/data/articles";
 import { site } from "@/data/site";
+import type { ExtraService, Promo } from "@/lib/catalog";
 
 export type Work = { id: string; title: string; car: string; text: string; photo: string; date: string; tag?: string };
 export type Badge = { rating: string; votes: number; reviews: number };
@@ -17,6 +18,9 @@ export type Content = {
   articles: Article[]; // новые и отредактированные статьи (по slug поверх src/data/articles.ts)
   removedArticles: string[]; // slug удалённых статей
   works: Work[] | null; // null = исходные работы из галереи
+  extraServices: ExtraService[]; // услуги, добавленные в кабинете (цена — в prices)
+  hiddenServices: string[]; // «зона/услуга», убранные с сайта
+  promos: Promo[];
 };
 
 export type BookingStatus = "booked" | "work" | "done";
@@ -48,6 +52,9 @@ export const DEFAULT_CONTENT: Content = {
   articles: [],
   removedArticles: [],
   works: null,
+  extraServices: [],
+  hiddenServices: [],
+  promos: [],
 };
 
 export const blobReady = () => !!process.env.BLOB_READ_WRITE_TOKEN;

@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import Book from "./Book";
 import Car3D from "./Car3D";
 import { rub, zones } from "@/data/services";
-import { usePrice } from "./SiteContent";
+import { usePrice, useZones } from "./SiteContent";
 
 const icons: Record<string, string> = {
   engine: "M4 10h3l2-3h6l2 3h3v7h-3l-2 2H9l-2-2H4z",
@@ -31,11 +31,12 @@ export default function Prices() {
     box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
   }, [cur]);
   const priceOf = usePrice();
-  const z = zones.find((x) => x.id === cur)!;
+  const list = useZones(); // прайс с правками из кабинета; для 3D — исходные разделы (не пересобирать сцену)
+  const z = list.find((x) => x.id === cur)!;
 
   // минимальная цена узла для подписи в списке
   const from = (id: string) => {
-    const zone = zones.find((x) => x.id === id)!;
+    const zone = list.find((x) => x.id === id)!;
     const ps = zone.services.map((s) => priceOf(zone.id, s.name, s.price)).filter((p): p is number => !!p);
     return ps.length ? rub(Math.min(...ps)) : "по запросу";
   };

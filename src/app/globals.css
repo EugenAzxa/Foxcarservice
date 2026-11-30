@@ -686,3 +686,24 @@ html[data-intro="skip"] .hero-in { animation-delay: 0.1s; }
 /* Обложка статьи из кабинета */
 .art-cover { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r); margin: 18px 0 8px; background: var(--panel); }
 .art-card-cover { width: calc(100% + 44px); margin: -22px -22px 4px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r) var(--r) 0 0; }
+
+/* Акции (из кабинета) */
+.promo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 24px; }
+.promo { display: flex; flex-direction: column; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: var(--r); }
+.promo-ph { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.promo-b { display: flex; flex-direction: column; gap: 10px; padding: 20px 22px 22px; flex: 1; }
+.promo-price { align-self: flex-start; padding: 6px 12px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 18px; letter-spacing: 0.01em; }
+.promo h3 { font-size: 19px; line-height: 1.25; text-transform: none; }
+.promo p { color: var(--steel); font-size: 15px; }
+.promo-foot { margin-top: auto; padding-top: 6px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.promo-foot .muted { font-size: 13px; }
+
+.adm-prices li { grid-template-columns: 1fr auto auto; }
+.adm-del { min-height: 40px; font-size: 13px; }
+.adm-add { display: grid; grid-template-columns: 1fr 140px auto; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line-2); }
+.adm-add input { min-height: 44px; padding: 0 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font-size: 15px; min-width: 0; }
+.adm-add input:focus { outline: none; border-color: var(--accent-hi); }
+.adm-hidden { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 10px; }
+.adm-check-row { display: flex; gap: 10px; align-items: center; color: var(--white); }
+.adm-check-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+@media (max-width: 900px) { .adm-add { grid-template-columns: 1fr; } .adm-prices li { grid-template-columns: 1fr auto; } .adm-prices .adm-del { grid-column: 1 / -1; justify-self: start; } }
