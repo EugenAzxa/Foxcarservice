@@ -1,5 +1,6 @@
 "use client";
-// 3D-машинка для блока «Услуги»: спортивный седан в духе M3 (без эмблем) на поворотном подиуме.
+// 3D-машина для блока «Услуги»: чёрная M3 без эмблем (модель public/models/m3.glb, ~1 МБ) на поворотном подиуме.
+// Пока модель грузится — игрушечный седан из примитивов.
 // Выбор узла (кнопкой, точкой или тапом по детали) открывает нужную часть:
 //   engine     — открывается капот, камера к двигателю
 //   service    — капот + светятся крышки жидкостей
@@ -17,11 +18,11 @@ type Props = { zones: Zone[]; cur: string; onPick: (id: string) => void; childre
 
 // Точки-подписи в координатах машины (x вперёд, y вверх, z к зрителю)
 const ANCHORS: Record<string, [number, number, number]> = {
-  engine: [1.6, 1.2, -0.2],
-  service: [1.2, 1.0, 0.62],
-  wheels: [1.35, 0.42, 1.12],
-  suspension: [-1.35, 0.95, 1.0],
-  extras: [-1.7, 1.2, 0],
+  engine: [1.55, 1.0, -0.2],
+  service: [1.15, 0.98, 0.5],
+  wheels: [1.35, 0.36, 0.98],
+  suspension: [-1.35, 0.9, 0.95],
+  extras: [-1.85, 1.15, 0],
 };
 // Камера: [позиция], [куда смотрит]
 const CAMS: Record<string, [[number, number, number], [number, number, number]]> = {
@@ -155,7 +156,8 @@ export default function Car3D({ zones, cur, onPick, children }: Props) {
       // Спортивный седан в духе M3 (без эмблем: только силуэт, «ноздри», 4 трубы).
       // Кузов собран из трёх отсеков: моторный (полый, под капотом), салон, багажный (полый).
       // Боковины отсеков выдавлены из профиля с вырезами под колёсные арки.
-      const WX = 1.35, WY = 0.44, AR = 0.5; // колёса: x оси, высота центра, радиус арки
+      const WX = 1.35, AR = 0.5; // колёса: x оси, радиус арки
+      let WY = 0.44; // высота центра колеса (у модели M3 своя, см. ниже)
       const SIDE_Z = 0.96, SIDE_T = 0.12;
       const extrude = (s: T.Shape, depth: number, bevel = 0.03) => {
         const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 18 });
@@ -316,6 +318,7 @@ export default function Car3D({ zones, cur, onPick, children }: Props) {
       // подъёмник-ножницы под машиной (появляется при «Подвеска»)
       const liftRig = new THREE.Group(); yaw.add(liftRig);
       const BAR = 2.2;
+      let PLAT = 0.26; // высота площадки подъёмника в нижнем положении (под днищем)
       const platform = mesh(rbox(2.6, 0.08, 1.3, 0.03), M.lift, -0.1, 0, 0, "suspension", liftRig);
       mesh(rbox(2.6, 0.06, 1.3, 0.03), M.lift, -0.1, 0.03, 0, undefined, liftRig);
       const bars: T.Mesh[] = [];
@@ -323,6 +326,157 @@ export default function Car3D({ zones, cur, onPick, children }: Props) {
         const b = mesh(rbox(BAR, 0.07, 0.07, 0.02), M.glow, -0.1, 0, z, "suspension", liftRig);
         b.userData.d = d; bars.push(b);
       }
+
+
+      // ---------- настоящая модель M3: public/models/m3.glb ----------
+      // Сделана 30.11.2026: кадр в Higgsfield (gpt_image_2_6) → 3D в Meshy 7 → сжатие gltf-transform
+      // (исходники в Материалы/M3-3D). Модель цельная, поэтому режем её по координатам на детали:
+      // капот и крышка багажника (на петлях), 4 колеса (крутятся, выезжают, опускаются на подъёмнике).
+      // Пока модель грузится или если не загрузилась, видна машинка из примитивов выше.
+      // Координаты ниже — в системе самой модели: нос в −x, верх +y, длина ≈ 1,9.
+      const N = {
+        frontX: -0.636, rearX: 0.52, floor: -0.316, wheelR: 0.15, wheelZ: 0.32, wheelIn: 0.24,
+        hood: { x0: -0.92, x1: -0.34, y: -0.02, z: 0.33, hinge: [-0.34, 0.095] as const },
+        trunk: { x0: 0.66, x1: 0.96, y: 0.05, z: 0.33, hinge: [0.66, 0.215] as const },
+        glass: { x0: -0.36, x1: 0.67, y: 0.05, z: 0.40 }, // всё выше линии окон между капотом и багажником, кроме крыши
+        plate: [0.95, 0.05] as const, // место надписи сзади (x, y)
+      };
+      const K = (2 * WX) / (N.rearX - N.frontX);         // масштаб: колёсная база как у сцены
+      const CXN = (N.frontX + N.rearX) / 2;
+      const toCar = (x: number, y: number, z: number) => new THREE.Vector3(-(x - CXN) * K, (y - N.floor) * K, -z * K);
+      const glbMats: T.Material[] = [];
+      const glbTex: T.Texture[] = [];
+      let alive = true;
+      // группа, которая переводит координаты модели в координаты машины относительно точки pivot (в машине)
+      const native = (pivot: T.Vector3) => {
+        const g = new THREE.Group();
+        g.rotation.y = Math.PI; g.scale.setScalar(K);
+        g.position.set(CXN * K - pivot.x, -N.floor * K - pivot.y, -pivot.z);
+        return g;
+      };
+      (async () => {
+        try {
+          const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+            import("three/examples/jsm/loaders/GLTFLoader.js"),
+            import("three/examples/jsm/libs/meshopt_decoder.module.js"),
+          ]);
+          const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+          const gltf = await loader.loadAsync("/models/m3.glb?v=2");
+          if (!alive) return;
+          gltf.scene.updateMatrixWorld(true);
+          let src: T.Mesh | null = null;
+          gltf.scene.traverse((o) => { if (!src && (o as T.Mesh).isMesh) src = o as T.Mesh; });
+          if (!src) return;
+          const srcMesh = src as T.Mesh;
+          const mat = srcMesh.material as T.MeshStandardMaterial;
+          mat.side = THREE.DoubleSide;
+          glbMats.push(mat);
+          for (const t of [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap]) if (t) glbTex.push(t);
+
+          // делим треугольники на детали
+          const geo = srcMesh.geometry as T.BufferGeometry;
+          const pos = geo.getAttribute("position"), nor = geo.getAttribute("normal");
+          const index = geo.index!;
+          const Mw = srcMesh.matrixWorld, Nw = new THREE.Matrix3().getNormalMatrix(Mw);
+          const wy = N.floor + N.wheelR;
+          const wheelsN = wheels.map((w) => [w.x > 0 ? N.frontX : N.rearX, w.z > 0 ? -1 : 1] as const); // +z машины = −z модели
+          const parts: number[][] = [[], [], [], [], [], [], [], []]; // тело, капот, багажник, колёса 0–3, стёкла
+          const a = new THREE.Vector3(), nv = new THREE.Vector3(), c = new THREE.Vector3();
+          for (let t = 0; t < index.count; t += 3) {
+            c.set(0, 0, 0); let ny = 0;
+            for (let j = 0; j < 3; j++) {
+              const v = index.getX(t + j);
+              c.add(a.fromBufferAttribute(pos, v).applyMatrix4(Mw));
+              if (nor) ny += nv.fromBufferAttribute(nor, v).applyMatrix3(Nw).normalize().y;
+            }
+            c.multiplyScalar(1 / 3); ny /= 3;
+            let part = 0;
+            for (let i = 0; i < 4; i++) {
+              const [wx, side] = wheelsN[i];
+              if (c.z * side > N.wheelIn && Math.hypot(c.x - wx, c.y - wy) < N.wheelR * 1.05) { part = 3 + i; break; }
+            }
+            if (!part) {
+              const h = N.hood, b = N.trunk;
+              if (c.x > h.x0 && c.x < h.x1 && c.y > h.y && Math.abs(c.z) < h.z && ny > 0.45) part = 1;
+              else if (c.x > b.x0 && c.x < b.x1 && c.y > b.y && Math.abs(c.z) < b.z && ny > 0.45) part = 2;
+              else if (c.x > N.glass.x0 && c.x < N.glass.x1 && c.y > N.glass.y && Math.abs(c.z) < N.glass.z && !(ny > 0.9 && c.y > 0.24)) part = 7;
+            }
+            parts[part].push(index.getX(t), index.getX(t + 1), index.getX(t + 2));
+          }
+          const piece = (list: number[], pivot: T.Vector3, parent: T.Object3D, zone?: string, material: T.Material = mat) => {
+            const g = new THREE.BufferGeometry();
+            for (const [name, attr] of Object.entries(geo.attributes)) g.setAttribute(name, attr);
+            g.setIndex(list); geos.push(g);
+            const m = new THREE.Mesh(g, material);
+            m.applyMatrix4(Mw);
+            m.userData.glb = true;
+            if (zone) m.userData.zone = zone;
+            const holder = native(pivot); holder.add(m); parent.add(holder);
+            return m;
+          };
+
+          // прячем игрушечный кузов, колёса и суппорты; мотор, ящик в багажнике, диски и амортизаторы оставляем
+          const keep = new Set<T.Object3D>();
+          engine.traverse((o) => keep.add(o)); toolbox.traverse((o) => keep.add(o));
+          for (const w of wheels) { keep.add(w.coil); keep.add(w.shock); keep.add(w.disc); }
+          car.traverse((o) => { if ((o as T.Mesh).isMesh && !keep.has(o)) o.visible = false; });
+
+          // кузов: зона по месту касания (нос — двигатель, хвост — багажник)
+          const body = piece(parts[0], new THREE.Vector3(), car);
+          body.userData.zoneAt = (p: T.Vector3) => (p.x > 0.75 ? "engine" : p.x < -1.25 ? "extras" : Math.abs(p.x) > 0.95 && p.y < 0.75 ? (p.x > 0 ? "wheels" : "suspension") : null);
+          // тонировка по кругу: стёкла (и стойки) — чёрный глянец, салон не видно
+          const tint = new THREE.MeshPhysicalMaterial({ color: 0x030405, roughness: 0.06, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.3, side: THREE.DoubleSide });
+          glbMats.push(tint);
+          piece(parts[7], new THREE.Vector3(), car, undefined, tint);
+          // надпись сзади «My Life My Rules» (на месте номера)
+          {
+            const cv = document.createElement("canvas"); cv.width = 1024; cv.height = 160;
+            const cx = cv.getContext("2d")!;
+            const fam = getComputedStyle(document.body).fontFamily || "Montserrat, Arial, sans-serif";
+            // тёмная табличка закрывает место номера в текстуре
+            cx.fillStyle = "#070707"; cx.beginPath(); cx.roundRect(8, 8, 1008, 144, 26); cx.fill();
+            cx.strokeStyle = "rgba(244,118,52,0.9)"; cx.lineWidth = 6; cx.stroke();
+            cx.fillStyle = "#f5f5f5"; cx.textAlign = "center"; cx.textBaseline = "middle";
+            cx.font = `italic 800 88px ${fam}`;
+            cx.shadowColor = "rgba(0,0,0,0.6)"; cx.shadowBlur = 6;
+            cx.fillText("My Life My Rules", 512, 84);
+            const tt = new THREE.CanvasTexture(cv); tt.colorSpace = THREE.SRGBColorSpace; tt.anisotropy = 4; glbTex.push(tt);
+            const tm = new THREE.MeshBasicMaterial({ map: tt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+            glbMats.push(tm);
+            const tg = new THREE.PlaneGeometry(0.62, 0.62 * 160 / 1024); geos.push(tg);
+            const label = new THREE.Mesh(tg, tm);
+            label.position.copy(toCar(N.plate[0], N.plate[1], 0)).add(new THREE.Vector3(-0.02, 0, 0));
+            label.rotation.y = -Math.PI / 2;
+            label.renderOrder = 3; label.userData.glb = true; label.userData.zone = "extras";
+            car.add(label);
+          }
+          // моторный отсек: тёмная «ванна», чтобы под капотом не просвечивала оболочка
+          const bay = mesh(rbox(1.25, 0.3, 1.45, 0.05), M.carbon, 1.32, 0.3, 0, "engine"); bay.userData.glb = true;
+          engine.position.y = -0.12;
+          // капот и багажник на петлях
+          const hp = toCar(N.hood.hinge[0], N.hood.hinge[1], 0);
+          hood.position.copy(hp); hoodTilt.rotation.z = 0;
+          piece(parts[1], hp, hood, "engine");
+          const tp = toCar(N.trunk.hinge[0], N.trunk.hinge[1], 0);
+          trunk.position.copy(tp);
+          piece(parts[2], tp, trunk, "extras");
+          // колёса: центр группы колеса = центр колеса модели
+          WY = (N.wheelR) * K;
+          wheels.forEach((w, i) => {
+            const [wx, side] = wheelsN[i];
+            const cpos = toCar(wx, wy, side * N.wheelZ);
+            w.g.position.x = cpos.x; w.z = cpos.z;
+            w.disc.scale.setScalar(0.85); w.disc.position.z = -Math.sign(cpos.z) * 0.08;
+            piece(parts[3 + i], cpos, w.spin, w.x > 0 && w.z > 0 ? "wheels" : w.x < 0 ? "suspension" : "wheels");
+          });
+          PLAT = 0.12;
+          // рыжий контровой свет даёт на чёрном глянце крыши яркое пятно: для модели он не нужен
+          rim.intensity = 0;
+          mat.color.setScalar(0.85);
+          M.dark.metalness = 0.25; M.dark.color.set(0x1e1e1e); // мотор под капотом без рыжих отражений
+          invalidate();
+        } catch { /* остаётся машинка из примитивов */ }
+      })();
 
       // ---------- анимация к целям ----------
       const S = { hood: 0, trunk: 0, lift: 0, wheel: 0, glow: 0, box: 0, yaw: 0 };
@@ -383,7 +537,7 @@ export default function Car3D({ zones, cur, onPick, children }: Props) {
         lift.position.y = S.lift * 0.85;
         yaw.rotation.y = S.yaw;
         liftRig.visible = S.lift > 0.01;
-        const lh = S.lift * 0.85 + 0.26; // высота площадки (под днищем)
+        const lh = S.lift * 0.85 + PLAT; // высота площадки (под днищем)
         platform.position.y = lh;
         const ang = Math.asin(Math.min(0.95, (lh - 0.06) / BAR));
         for (const b of bars) { b.position.y = (lh + 0.06) / 2; b.rotation.z = ang * b.userData.d; }
@@ -433,7 +587,11 @@ export default function Car3D({ zones, cur, onPick, children }: Props) {
         const r = canvas.getBoundingClientRect();
         ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
         ray.setFromCamera(ndc, camera);
-        for (const h of ray.intersectObject(yaw, true)) { let o: T.Object3D | null = h.object; while (o && !o.userData.zone) o = o.parent; if (o) return o.userData.zone as string; }
+        for (const h of ray.intersectObject(yaw, true)) {
+          if (!h.object.visible) continue;
+          if (h.object.userData.zoneAt) { const z = h.object.userData.zoneAt(car.worldToLocal(h.point.clone())); if (z) return z as string; return null; }
+          let o: T.Object3D | null = h.object; while (o && !o.userData.zone) o = o.parent; if (o) return o.userData.zone as string;
+        }
         return null;
       };
       const down = (e: PointerEvent) => { pid = e.pointerId; downX = e.clientX; downY = e.clientY; startYaw = S.yaw; moved = false; };
@@ -469,6 +627,7 @@ export default function Car3D({ zones, cur, onPick, children }: Props) {
         geos.forEach((g) => g.dispose());
         Object.values(M).forEach((m) => m.dispose());
         logoTex.dispose(); shTex.dispose(); logoMat.dispose();
+        alive = false; glbMats.forEach((m) => m.dispose()); glbTex.forEach((t) => t.dispose());
         scene.environment?.dispose(); pmrem.dispose();
         renderer.dispose();
         canvas.remove();
