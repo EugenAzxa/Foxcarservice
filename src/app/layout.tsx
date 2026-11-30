@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Montserrat } from "next/font/google";
-import { site } from "@/data/site";
+import { SITE_URL, site } from "@/data/site";
 import { DEFAULT_WORKS, getContent } from "@/lib/content";
 import { SiteContentProvider } from "@/components/SiteContent";
 import "./globals.css";
@@ -9,14 +9,20 @@ import "./globals.css";
 const font = Montserrat({ subsets: ["cyrillic", "latin"], variable: "--font-main", display: "swap" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://foxcarservice.vercel.app"),
+  metadataBase: new URL(SITE_URL),
+  alternates: { types: { "text/plain": [{ url: "/llms.txt", title: "llms.txt" }] } },
+  verification: {
+    // коды подтверждения из Google Search Console и Яндекс Вебмастера (переменные в Vercel)
+    ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+    ...(process.env.YANDEX_VERIFICATION ? { yandex: process.env.YANDEX_VERIFICATION } : {}),
+  },
   title: site.title,
   description: "Ремонт двигателя, подвески, ТО, шиномонтаж и аквабласт. Лисий Нос, ежедневно 10:00-21:00. Рейтинг 5,0 на Яндекс Картах.",
 };
 export const viewport: Viewport = { themeColor: "#0a0a0a" };
 
 const ldBase = {
-  "@context": "https://schema.org", "@type": "AutoRepair", name: "FOX Car Service", telephone: "+79533702010", logo: "https://foxcarservice.vercel.app/brand/logo.png", image: "https://foxcarservice.vercel.app/photo/hero-wide.jpg",
+  "@context": "https://schema.org", "@type": "AutoRepair", name: "FOX Car Service", url: SITE_URL, priceRange: "₽₽", sameAs: [site.org, "https://t.me/foxcarservice98"], areaServed: ["Лисий Нос", "Сестрорецк", "Ольгино", "Лахта", "Санкт-Петербург"], telephone: "+79533702010", logo: `${SITE_URL}/brand/logo.png`, image: `${SITE_URL}/photo/hero-wide.jpg`,
   address: { "@type": "PostalAddress", streetAddress: "Большой просп., 10", addressLocality: "посёлок Лисий Нос", addressCountry: "RU" },
   geo: { "@type": "GeoCoordinates", latitude: site.lat, longitude: site.lon },
   openingHours: "Mo-Su 10:00-21:00",

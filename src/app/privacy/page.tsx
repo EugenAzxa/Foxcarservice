@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Legal from "@/components/Legal";
-import { operator } from "@/data/site";
+import { SITE_HOST, operator } from "@/data/site";
 
 export const metadata: Metadata = {
   title: "Политика конфиденциальности - FOX Car Service",
@@ -13,7 +13,7 @@ export default function Privacy() {
     <Legal title="Политика в отношении обработки персональных данных">
       <h2>1. Общие положения</h2>
       <p>Настоящая политика составлена в соответствии с Федеральным законом от 27.07.2006 № 152-ФЗ «О персональных данных» и определяет порядок обработки персональных данных и меры по их защите, которые принимает {operator.name} (далее - Оператор), автосервис FOX Car Service.</p>
-      <p>Политика применяется ко всей информации, которую Оператор может получить о посетителях сайта foxcarservice.vercel.app (далее - Сайт).</p>
+      <p>Политика применяется ко всей информации, которую Оператор может получить о посетителях сайта {SITE_HOST} (далее - Сайт).</p>
 
       <h2>2. Какие данные мы обрабатываем</h2>
       <ul>

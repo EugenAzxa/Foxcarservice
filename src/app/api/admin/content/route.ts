@@ -1,6 +1,8 @@
 // Контент из кабинета: цены, плашка отзывов, скрытые отзывы, статьи, работы.
 // Каждая правка сразу сбрасывает кэш страниц, и сайт показывает новое у всех посетителей.
+import { after } from "next/server";
 import { guard } from "@/lib/auth";
+import { pingIndexNow } from "@/lib/indexnow";
 import { blobReady, DEFAULT_WORKS, mergeArticles, readContent, updateContent, type Content, type Work } from "@/lib/content";
 import { articles as baseArticles, type Article } from "@/data/articles";
 import { zones as baseZones } from "@/data/services";
@@ -135,6 +137,9 @@ export async function POST(req: Request) {
 
   try {
     const c = await updateContent((cur) => { const r = fn(cur); if (err) throw new Error(err); return r; });
+    // сообщаем Яндексу, какие страницы изменились
+    const slug = b.op === "saveArticle" ? saved?.slug : b.op === "deleteArticle" ? b.slug : "";
+    after(() => pingIndexNow(slug ? [`/stati/${slug}`, "/stati", "/", "/llms.txt"] : ["/", "/llms.txt"]));
     return Response.json({ ok: true, content: c, articles: mergeArticles(c), saved });
   } catch (e) {
     return Response.json({ ok: false, error: err || (e as Error).message }, { status: err ? 400 : 502 });

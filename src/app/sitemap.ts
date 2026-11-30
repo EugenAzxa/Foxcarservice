@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getArticles } from "@/lib/content";
 
-const BASE = "https://foxcarservice.vercel.app";
+import { SITE_URL as BASE } from "@/data/site";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const articles = await getArticles();

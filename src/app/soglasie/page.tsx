@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Legal from "@/components/Legal";
-import { operator } from "@/data/site";
+import { SITE_HOST, operator } from "@/data/site";
 
 export const metadata: Metadata = {
   title: "Согласие на обработку персональных данных - FOX Car Service",
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function Consent() {
   return (
     <Legal title="Согласие на обработку персональных данных">
-      <p>Отправляя заявку на сайте foxcarservice.vercel.app и отмечая чекбокс согласия, я свободно, своей волей и в своём интересе даю согласие {operator.name} (ИНН {operator.inn}, ОГРНИП {operator.ogrn}, адрес: {operator.address}) на обработку моих персональных данных на следующих условиях.</p>
+      <p>Отправляя заявку на сайте {SITE_HOST} и отмечая чекбокс согласия, я свободно, своей волей и в своём интересе даю согласие {operator.name} (ИНН {operator.inn}, ОГРНИП {operator.ogrn}, адрес: {operator.address}) на обработку моих персональных данных на следующих условиях.</p>
 
       <h2>Перечень данных</h2>
       <p>Имя, номер телефона, сведения об автомобиле и описание неисправности, указанные мной в заявке.</p>

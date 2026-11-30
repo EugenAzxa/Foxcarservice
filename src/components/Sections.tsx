@@ -120,6 +120,10 @@ export default async function Sections() {
         </div>
       </section>
 
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        "@context": "https://schema.org", "@type": "FAQPage",
+        mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+      }) }} />
       <section className="sec" id="faq">
         <div className="wrap narrow">
           <p className="eyebrow">Вопросы</p>

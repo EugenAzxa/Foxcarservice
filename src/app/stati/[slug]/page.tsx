@@ -6,7 +6,7 @@ import Book from "@/components/Book";
 import Messengers from "@/components/Messengers";
 import { readMin, ruDate } from "@/data/articles";
 import { getArticles, getContent } from "@/lib/content";
-import { site } from "@/data/site";
+import { SITE_URL, site } from "@/data/site";
 
 type P = { params: Promise<{ slug: string }> };
 
@@ -54,11 +54,11 @@ export default async function ArticlePage({ params }: P) {
     "@context": "https://schema.org",
     "@graph": [
       { "@type": "Article", headline: a.title, description: a.description, datePublished: a.date, ...(a.cover ? { image: a.cover } : {}), inLanguage: "ru",
-        author: { "@type": "Organization", name: "FOX Car Service" }, publisher: { "@type": "Organization", name: "FOX Car Service", logo: { "@type": "ImageObject", url: "https://foxcarservice.vercel.app/brand/logo.png" } },
-        mainEntityOfPage: `https://foxcarservice.vercel.app/stati/${a.slug}` },
+        author: { "@type": "Organization", name: "FOX Car Service" }, publisher: { "@type": "Organization", name: "FOX Car Service", logo: { "@type": "ImageObject", url: `${SITE_URL}/brand/logo.png` } },
+        mainEntityOfPage: `${SITE_URL}/stati/${a.slug}` },
       { "@type": "BreadcrumbList", itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Главная", item: "https://foxcarservice.vercel.app/" },
-        { "@type": "ListItem", position: 2, name: "Статьи", item: "https://foxcarservice.vercel.app/stati" },
+        { "@type": "ListItem", position: 1, name: "Главная", item: `${SITE_URL}/` },
+        { "@type": "ListItem", position: 2, name: "Статьи", item: `${SITE_URL}/stati` },
         { "@type": "ListItem", position: 3, name: a.title },
       ] },
     ],
