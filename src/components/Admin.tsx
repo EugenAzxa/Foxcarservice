@@ -77,6 +77,7 @@ function Login({ onIn }: { onIn: () => void }) {
   const [p, setP] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
   return (
     <main className="adm-login">
       <form onSubmit={async (e) => {
@@ -86,7 +87,14 @@ function Login({ onIn }: { onIn: () => void }) {
         finally { setBusy(false); }
       }}>
         <span className="logo">FOX<small>Кабинет сервиса</small></span>
-        <label>Пароль<input type="password" value={p} onChange={(e) => { setP(e.target.value); setErr(""); }} autoFocus autoComplete="current-password" /></label>
+        <label>Пароль
+          <span className="pw">
+            <input type={show ? "text" : "password"} value={p} onChange={(e) => { setP(e.target.value); setErr(""); }} autoFocus autoComplete="current-password" />
+            <button type="button" className="pw-eye" onClick={() => setShow((v) => !v)} aria-label={show ? "Скрыть пароль" : "Показать пароль"} aria-pressed={show}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />{show && <path d="M4 4l16 16" />}</svg>
+            </button>
+          </span>
+        </label>
         {err && <p className="err" role="alert">{err}</p>}
         <button className="btn" type="submit" disabled={busy || !p}>{busy ? "Входим…" : "Войти"}</button>
         <Link className="link" href="/">На сайт</Link>
