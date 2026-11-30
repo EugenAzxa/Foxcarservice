@@ -3,12 +3,12 @@
 // и видит, что именно чиним и сколько стоит.
 // Машина: 3D-игрушка в Car3D.tsx (открывается капот, багажник, подъёмник...).
 // Пока 3D грузится или без WebGL — картинка public/photo/car-xray.jpg (Higgsfield 24.11.2026). Рядом те же узлы списком (на телефоне — лентой),
-// для клавиатуры и маленьких экранов. Цены из services.ts с правками демо-админки поверх.
+// для клавиатуры и маленьких экранов. Цены из services.ts с правками из кабинета поверх (SiteContent).
 import { useEffect, useRef, useState } from "react";
 import Book from "./Book";
 import Car3D from "./Car3D";
 import { rub, zones } from "@/data/services";
-import { priceOf, usePrices } from "@/lib/demo";
+import { usePrice } from "./SiteContent";
 
 const icons: Record<string, string> = {
   engine: "M4 10h3l2-3h6l2 3h3v7h-3l-2 2H9l-2-2H4z",
@@ -30,13 +30,13 @@ export default function Prices() {
     if (!box || !b || box.scrollWidth <= box.clientWidth) return;
     box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
   }, [cur]);
-  const map = usePrices();
+  const priceOf = usePrice();
   const z = zones.find((x) => x.id === cur)!;
 
   // минимальная цена узла для подписи в списке
   const from = (id: string) => {
     const zone = zones.find((x) => x.id === id)!;
-    const ps = zone.services.map((s) => priceOf(map, zone.id, s.name, s.price)).filter((p): p is number => !!p);
+    const ps = zone.services.map((s) => priceOf(zone.id, s.name, s.price)).filter((p): p is number => !!p);
     return ps.length ? rub(Math.min(...ps)) : "по запросу";
   };
 
@@ -77,7 +77,7 @@ export default function Prices() {
             <p className="svc-lead">{z.lead}</p>
             <ul className="svc-list">
               {z.services.map((s, i) => {
-                const p = priceOf(map, z.id, s.name, s.price);
+                const p = priceOf(z.id, s.name, s.price);
                 return (
                   <li key={s.name} className={i >= 6 ? "more" : undefined}>
                     <span>{s.name}</span>

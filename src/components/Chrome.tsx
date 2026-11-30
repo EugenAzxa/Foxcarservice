@@ -50,8 +50,14 @@ export function Footer() {
             <Link className="link" href="/prilozhenie">Приложение FOX (демо)</Link>
             <Link className="link" href="/privacy">Политика конфиденциальности</Link>
             <Link className="link" href="/soglasie">Согласие на обработку данных</Link>
-            <Link className="link" href="/admin">Для сотрудников</Link>
           </div>
+        </div>
+        <div className="wrap foot-base">
+          <span>© {new Date().getFullYear()} FOX Car Service</span>
+          <Link className="foot-staff" href="/admin" rel="nofollow">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+            Кабинет мастеров
+          </Link>
         </div>
       </footer>
 

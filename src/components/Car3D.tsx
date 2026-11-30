@@ -1,5 +1,5 @@
 "use client";
-// 3D-машинка для блока «Услуги»: игрушечная машинка FOX на поворотном подиуме.
+// 3D-машинка для блока «Услуги»: спортивный седан в духе M3 (без эмблем) на поворотном подиуме.
 // Выбор узла (кнопкой, точкой или тапом по детали) открывает нужную часть:
 //   engine     — открывается капот, камера к двигателю
 //   service    — капот + светятся крышки жидкостей
@@ -104,11 +104,13 @@ export default function Car3D({ zones, cur, onPick, children }: Props) {
 
       // ---------- материалы ----------
       const M = {
-        body: new THREE.MeshPhysicalMaterial({ color: 0xf47634, roughness: 0.32, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.15 }),
+        body: new THREE.MeshPhysicalMaterial({ color: 0x8e9396, roughness: 0.3, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.08 }), // «бруклинский серый»
+        carbon: new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.85, metalness: 0 }),
+        barrel: new THREE.MeshStandardMaterial({ color: 0x1c1d1f, roughness: 0.4, metalness: 0.8, side: THREE.DoubleSide }),
+        spoke: new THREE.MeshStandardMaterial({ color: 0x3b3e43, roughness: 0.3, metalness: 0.85 }),
         black: new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5, metalness: 0.2 }),
-        glass: new THREE.MeshPhysicalMaterial({ color: 0x0b0d10, roughness: 0.08, metalness: 0.4, clearcoat: 1 }),
+        glass: new THREE.MeshPhysicalMaterial({ color: 0x070a0f, roughness: 0.18, metalness: 0.1, clearcoat: 0.4, envMapIntensity: 0.45 }),
         tire: new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.85 }),
-        rim: new THREE.MeshStandardMaterial({ color: 0xd8d8d8, roughness: 0.25, metalness: 0.9 }),
         steel: new THREE.MeshStandardMaterial({ color: 0x9a9a9a, roughness: 0.35, metalness: 0.8 }),
         dark: new THREE.MeshStandardMaterial({ color: 0x2c2c2c, roughness: 0.6, metalness: 0.5 }),
         glow: new THREE.MeshStandardMaterial({ color: 0xff8d4f, emissive: 0xf47634, emissiveIntensity: 0.2, roughness: 0.4 }),
@@ -150,84 +152,164 @@ export default function Car3D({ zones, cur, onPick, children }: Props) {
       const lift = new THREE.Group(); yaw.add(lift);         // подъёмник
       const car = new THREE.Group(); lift.add(car);
 
-      // днище и средняя часть кузова
-      mesh(rbox(4.2, 0.12, 1.86, 0.05), M.black, 0, 0.5, 0);
-      mesh(rbox(2.24, 0.64, 1.9, 0.08), M.body, -0.1, 0.77, 0);
-      // моторный отсек: боковины, передняя панель, бампер, фары, решётка
-      for (const z of [-0.89, 0.89]) mesh(rbox(1.12, 0.64, 0.12, 0.05), M.body, 1.56, 0.77, z, "engine");
-      mesh(rbox(0.16, 0.64, 1.9, 0.06), M.body, 2.03, 0.77, 0, "engine");
-      mesh(rbox(0.24, 0.26, 1.96, 0.08), M.black, 2.12, 0.56, 0);
-      mesh(rbox(0.05, 0.22, 0.9, 0.03), M.black, 2.12, 0.84, 0);
-      for (const z of [-0.62, 0.62]) mesh(rbox(0.06, 0.15, 0.38, 0.03), M.head, 2.12, 0.88, z);
-      // багажный отсек
-      for (const z of [-0.89, 0.89]) mesh(rbox(0.92, 0.64, 0.12, 0.05), M.body, -1.66, 0.77, z, "extras");
-      mesh(rbox(0.16, 0.64, 1.9, 0.06), M.body, -2.03, 0.77, 0, "extras");
-      mesh(rbox(0.24, 0.26, 1.96, 0.08), M.black, -2.12, 0.56, 0);
-      for (const z of [-0.66, 0.66]) mesh(rbox(0.06, 0.14, 0.42, 0.03), M.tail, -2.12, 0.9, z);
-      // салон: тонированное стекло, рыжая крыша с «кнопками» как у конструктора
-      mesh(rbox(1.86, 0.6, 1.72, 0.12), M.glass, -0.2, 1.38, 0);
-      mesh(rbox(1.0, 0.04, 1.74, 0.02), M.black, -0.12, 1.12, 0); // линия дверей
-      mesh(rbox(1.74, 0.1, 1.62, 0.05), M.body, -0.2, 1.72, 0);
-      const studG = new THREE.CylinderGeometry(0.13, 0.13, 0.08, 20); geos.push(studG);
-      for (const sxp of [-0.8, -0.2, 0.4]) for (const szp of [-0.45, 0.45]) mesh(studG, M.body, sxp, 1.8, szp);
-      for (const z of [-1.0, 1.0]) mesh(rbox(0.16, 0.1, 0.14, 0.03), M.body, 0.72, 1.2, z); // зеркала
-      // двери: стойка-разделитель
-      for (const z of [-0.955, 0.955]) mesh(rbox(0.03, 0.56, 0.01, 0.005), M.black, -0.15, 0.78, z);
+      // Спортивный седан в духе M3 (без эмблем: только силуэт, «ноздри», 4 трубы).
+      // Кузов собран из трёх отсеков: моторный (полый, под капотом), салон, багажный (полый).
+      // Боковины отсеков выдавлены из профиля с вырезами под колёсные арки.
+      const WX = 1.35, WY = 0.44, AR = 0.5; // колёса: x оси, высота центра, радиус арки
+      const SIDE_Z = 0.96, SIDE_T = 0.12;
+      const extrude = (s: T.Shape, depth: number, bevel = 0.03) => {
+        const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 18 });
+        g.translate(0, 0, -depth / 2); geos.push(g); return g;
+      };
+      const archA = Math.asin((WY - 0.3) / AR); // угол, где арка встречает порог y = 0.3
+      // передняя боковина: от салона до носа, сверху линия капота
+      const fs = new THREE.Shape();
+      fs.moveTo(0.8, 0.3); fs.lineTo(WX - AR * Math.cos(archA), 0.3);
+      fs.absarc(WX, WY, AR, Math.PI + archA, -archA, true);
+      fs.lineTo(2.1, 0.3); fs.quadraticCurveTo(2.24, 0.32, 2.25, 0.5); fs.lineTo(2.24, 0.72); fs.quadraticCurveTo(2.22, 0.83, 2.14, 0.85); fs.lineTo(0.8, 0.98); fs.closePath();
+      const fsG = extrude(fs, SIDE_T);
+      // задняя боковина: от салона до хвоста, сверху линия крышки багажника
+      const rs = new THREE.Shape();
+      rs.moveTo(-0.8, 0.3); rs.lineTo(-WX + AR * Math.cos(archA), 0.3);
+      rs.absarc(-WX, WY, AR, -archA, Math.PI + archA, false);
+      rs.lineTo(-2.08, 0.3); rs.quadraticCurveTo(-2.22, 0.32, -2.23, 0.45); rs.lineTo(-2.24, 0.8); rs.quadraticCurveTo(-2.22, 0.97, -2.08, 1.0); rs.lineTo(-0.8, 0.98); rs.closePath();
+      const rsG = extrude(rs, SIDE_T);
+      for (const s of [1, -1]) {
+        mesh(fsG, M.body, 0, 0, s * (SIDE_Z - SIDE_T / 2), "engine");
+        mesh(rsG, M.body, 0, 0, s * (SIDE_Z - SIDE_T / 2), "extras");
+      }
+      // днище и салонная часть кузова
+      mesh(rbox(4.2, 0.08, 1.4, 0.03), M.black, 0, 0.34, 0);
+      mesh(rbox(1.64, 0.68, 1.92, 0.12), M.body, 0, 0.64, 0);
+      mesh(rbox(1.72, 0.07, 1.98, 0.03), M.black, 0, 0.31, 0); // пороги
+      mesh(rbox(0.08, 0.6, 1.7, 0.03), M.dark, 0.84, 0.66, 0, "engine"); // моторный щит
+      // расширители арок
+      const lipG = new THREE.TorusGeometry(AR + 0.01, 0.035, 8, 28, Math.PI + archA * 2); geos.push(lipG);
+      for (const x of [WX, -WX]) for (const s of [1, -1]) {
+        const l = mesh(lipG, M.body, x, WY, s * (SIDE_Z + 0.005), x > 0 ? "wheels" : "suspension");
+        l.rotation.z = -archA;
+      }
+      // двери: зазоры и ручки
+      for (const s of [1, -1]) {
+        for (const x of [0.0, -0.8]) mesh(rbox(0.012, 0.6, 0.01, 0.004), M.black, x, 0.66, s * 0.962);
+        for (const x of [0.32, -0.5]) mesh(rbox(0.13, 0.025, 0.02, 0.008), M.steel, x, 0.88, s * 0.965);
+      }
 
-      // логотип FOX на дверях
+      // перёд: бампер с большими воздухозаборниками, «ноздри», узкие фары
+      mesh(rbox(0.3, 0.36, 1.9, 0.09), M.body, 2.08, 0.5, 0, "engine");
+      mesh(rbox(0.16, 0.18, 1.7, 0.05), M.body, 2.12, 0.76, 0, "engine");
+      mesh(rbox(0.07, 0.13, 0.66, 0.04), M.black, 2.22, 0.44, 0);
+      for (const s of [1, -1]) { const ai = mesh(rbox(0.07, 0.22, 0.32, 0.05), M.black, 2.2, 0.47, s * 0.66); ai.rotation.x = s * 0.12; }
+      mesh(rbox(0.32, 0.03, 1.9, 0.01), M.black, 2.1, 0.31, 0); // сплиттер
+      const slatG = rbox(0.02, 0.014, 0.26, 0.005);
+      for (const s of [1, -1]) {
+        mesh(rbox(0.05, 0.31, 0.34, 0.07), M.steel, 2.19, 0.7, s * 0.18);
+        mesh(rbox(0.06, 0.27, 0.3, 0.06), M.black, 2.205, 0.7, s * 0.18);
+        for (const y of [0.6, 0.66, 0.72, 0.78]) mesh(slatG, M.dark, 2.24, y, s * 0.18);
+        const hh = mesh(rbox(0.08, 0.1, 0.46, 0.03), M.black, 2.16, 0.8, s * 0.64); hh.rotation.x = s * 0.14;
+        const hl = mesh(rbox(0.03, 0.035, 0.38, 0.012), M.head, 2.2, 0.805, s * 0.64); hl.rotation.x = s * 0.14;
+      }
+      // зад: диффузор, 4 трубы, тонкие фонари
+      mesh(rbox(0.16, 0.24, 1.7, 0.05), M.body, -2.14, 0.86, 0, "extras");
+      mesh(rbox(0.3, 0.36, 1.9, 0.09), M.body, -2.08, 0.52, 0, "extras");
+      mesh(rbox(0.24, 0.1, 1.5, 0.03), M.black, -2.12, 0.33, 0);
+      const pipeO = new THREE.CylinderGeometry(0.052, 0.052, 0.16, 20); geos.push(pipeO);
+      const pipeI = new THREE.CylinderGeometry(0.038, 0.038, 0.02, 20); geos.push(pipeI);
+      for (const z of [0.62, 0.47, -0.47, -0.62]) {
+        const p = mesh(pipeO, M.steel, -2.25, 0.37, z); p.rotation.z = Math.PI / 2;
+        const q = mesh(pipeI, M.black, -2.33, 0.37, z); q.rotation.z = Math.PI / 2;
+      }
+      for (const s of [1, -1]) {
+        mesh(rbox(0.04, 0.07, 0.42, 0.02), M.tail, -2.23, 0.9, s * 0.62);
+        mesh(rbox(0.22, 0.07, 0.04, 0.02), M.tail, -2.13, 0.9, s * 0.955);
+      }
+
+      // салон: низкая крыша, покатые лобовое и заднее стекло
+      const gh = new THREE.Shape();
+      gh.moveTo(0.95, 0.98); gh.lineTo(0.28, 1.36); gh.quadraticCurveTo(0.14, 1.41, -0.05, 1.41); gh.lineTo(-0.55, 1.41); gh.quadraticCurveTo(-0.75, 1.4, -0.85, 1.33); gh.lineTo(-1.32, 1.0); gh.closePath();
+      mesh(extrude(gh, 1.5, 0.05), M.glass, 0, 0, 0);
+      mesh(rbox(0.72, 0.03, 1.42, 0.015), M.carbon, -0.28, 1.475, 0); // карбоновая крыша
+      const pillar = (x0: number, y0: number, x1: number, y1: number, z: number, w = 0.07) => {
+        const len = Math.hypot(x1 - x0, y1 - y0);
+        const p = mesh(rbox(len, 0.06, w, 0.025), M.body, (x0 + x1) / 2, (y0 + y1) / 2, z);
+        p.rotation.z = Math.atan2(y1 - y0, x1 - x0);
+      };
+      for (const s of [1, -1]) {
+        pillar(0.97, 1.0, 0.25, 1.41, s * 0.79);       // стойка лобового стекла
+        pillar(0.25, 1.45, -0.8, 1.45, s * 0.79);        // край крыши
+        pillar(-0.8, 1.43, -1.34, 1.02, s * 0.79, 0.1); // задняя стойка
+        mesh(rbox(0.06, 0.38, 0.02, 0.01), M.black, -0.1, 1.19, s * 0.855); // средняя стойка
+        mesh(rbox(1.9, 0.025, 0.015, 0.005), M.black, -0.15, 0.995, s * 0.855); // линия окон
+        mesh(rbox(0.2, 0.1, 0.12, 0.04), M.body, 0.74, 1.07, s * 1.0);           // зеркала
+      }
+      const studG = new THREE.CylinderGeometry(0.07, 0.07, 0.08, 16); geos.push(studG); // крышки жидкостей
+
+      // логотип FOX на дверях: небольшая рыжая наклейка
       const tl = new THREE.TextureLoader();
       const logoTex = tl.load("/brand/logo-all.png", () => invalidate());
       logoTex.colorSpace = THREE.SRGBColorSpace;
-      const logoMat = new THREE.MeshBasicMaterial({ map: logoTex, color: 0xffffff, transparent: true, depthWrite: false });
-      const logoG = new THREE.PlaneGeometry(1.25, 1.25 * 892 / 1832); geos.push(logoG);
-      const l1 = mesh(logoG, logoMat, -0.1, 0.77, 0.956); l1.renderOrder = 2;
-      const l2 = mesh(logoG, logoMat, -0.1, 0.77, -0.956); l2.rotation.y = Math.PI; l2.renderOrder = 2;
+      const logoMat = new THREE.MeshBasicMaterial({ map: logoTex, color: 0xf47634, transparent: true, depthWrite: false });
+      const logoG = new THREE.PlaneGeometry(0.62, 0.62 * 892 / 1832); geos.push(logoG);
+      const l1 = mesh(logoG, logoMat, -0.42, 0.55, 0.961); l1.renderOrder = 2;
+      const l2 = mesh(logoG, logoMat, -0.42, 0.55, -0.961); l2.rotation.y = Math.PI; l2.renderOrder = 2;
 
-      // двигатель (под капотом)
+      // двигатель: рядная «шестёрка» под капотом
       const engine = new THREE.Group(); car.add(engine);
-      mesh(rbox(0.72, 0.36, 1.1, 0.06), M.dark, 1.5, 0.74, 0, "engine", engine);
-      mesh(rbox(0.6, 0.1, 0.9, 0.04), M.steel, 1.5, 0.96, 0, "engine", engine);
-      const pipeG = new THREE.CylinderGeometry(0.05, 0.05, 0.6, 12); geos.push(pipeG);
-      for (const z of [-0.3, -0.1, 0.1, 0.3]) { const p = mesh(pipeG, M.steel, 1.32, 0.95, z, "engine", engine); p.rotation.z = Math.PI / 2.6; }
-      mesh(rbox(0.3, 0.26, 0.34, 0.04), M.black, 1.2, 0.8, 0.6, "service", engine); // аккумулятор
-      const capG = new THREE.CylinderGeometry(0.07, 0.07, 0.08, 16); geos.push(capG);
-      const caps = [mesh(capG, M.glow, 1.82, 1.0, 0.55, "service", engine), mesh(capG, M.glow, 1.82, 1.0, -0.55, "service", engine), mesh(capG, M.glow, 1.62, 1.04, 0.2, "service", engine)];
+      mesh(rbox(0.72, 0.3, 1.1, 0.06), M.dark, 1.5, 0.6, 0, "engine", engine);
+      mesh(rbox(0.6, 0.08, 0.9, 0.04), M.carbon, 1.5, 0.78, 0, "engine", engine);
+      const coilTopG = new THREE.CylinderGeometry(0.04, 0.04, 0.05, 12); geos.push(coilTopG);
+      for (let i = 0; i < 6; i++) mesh(coilTopG, M.steel, 1.5, 0.84, -0.375 + i * 0.15, "engine", engine);
+      const pipeG = new THREE.CylinderGeometry(0.045, 0.045, 0.55, 12); geos.push(pipeG);
+      for (const z of [-0.3, -0.1, 0.1, 0.3]) { const p = mesh(pipeG, M.steel, 1.2, 0.72, z, "engine", engine); p.rotation.z = Math.PI / 2.6; }
+      mesh(rbox(0.3, 0.24, 0.32, 0.04), M.black, 1.12, 0.6, 0.62, "service", engine); // аккумулятор
+      const caps = [mesh(studG, M.glow, 1.86, 0.78, 0.6, "service", engine), mesh(studG, M.glow, 1.86, 0.78, -0.6, "service", engine), mesh(studG, M.glow, 1.72, 0.8, 0.3, "service", engine)];
 
-      // капот: петля у лобового стекла
-      const hood = new THREE.Group(); hood.position.set(0.99, 1.09, 0); car.add(hood);
-      mesh(rbox(1.14, 0.07, 1.88, 0.03), M.body, 0.57, 0, 0, "engine", hood);
-      for (const z of [-0.3, 0.3]) mesh(studG, M.body, 0.6, 0.06, z, "engine", hood);
+      // капот: петля у лобового стекла, сам капот чуть наклонён к носу
+      const hood = new THREE.Group(); hood.position.set(1.0, 0.96, 0); car.add(hood);
+      const hoodTilt = new THREE.Group(); hoodTilt.rotation.z = -0.103; hood.add(hoodTilt);
+      mesh(rbox(1.2, 0.06, 1.9, 0.03), M.body, 0.6, 0.03, 0, "engine", hoodTilt);
+      mesh(rbox(0.85, 0.035, 0.5, 0.03), M.body, 0.5, 0.07, 0, "engine", hoodTilt); // «горб» капота
+      for (const s of [1, -1]) mesh(rbox(0.9, 0.02, 0.04, 0.01), M.body, 0.55, 0.065, s * 0.5, "engine", hoodTilt);
 
-      // багажник: петля у заднего стекла
-      const trunk = new THREE.Group(); trunk.position.set(-1.21, 1.09, 0); car.add(trunk);
-      mesh(rbox(0.94, 0.07, 1.88, 0.03), M.body, -0.47, 0, 0, "extras", trunk);
+      // багажник: петля у заднего стекла, карбоновый спойлер-губа
+      const trunk = new THREE.Group(); trunk.position.set(-1.3, 1.0, 0); car.add(trunk);
+      mesh(rbox(0.8, 0.06, 1.9, 0.03), M.body, -0.4, 0.02, 0, "extras", trunk);
+      mesh(rbox(0.08, 0.035, 1.7, 0.015), M.carbon, -0.78, 0.07, 0, "extras", trunk);
       const toolbox = new THREE.Group(); toolbox.position.set(-1.65, 0.75, 0); car.add(toolbox);
       mesh(rbox(0.5, 0.3, 0.9, 0.04), M.black, 0, 0, 0, "extras", toolbox);
       mesh(rbox(0.06, 0.06, 0.5, 0.02), M.glow, 0, 0.19, 0, "extras", toolbox);
 
-      // колёса + тормоза + амортизаторы
-      const tireG = new THREE.CylinderGeometry(0.42, 0.42, 0.34, 40); geos.push(tireG);
-      const rimG = new THREE.CylinderGeometry(0.26, 0.26, 0.36, 24); geos.push(rimG);
-      const discG = new THREE.CylinderGeometry(0.22, 0.22, 0.03, 32); geos.push(discG);
-      const hubG = new THREE.CylinderGeometry(0.07, 0.07, 0.38, 12); geos.push(hubG);
+      // колёса 19": тонкая резина, тёмные многоспицевые диски, большие тормоза
+      const tireG = new THREE.LatheGeometry([
+        new THREE.Vector2(0.33, -0.13), new THREE.Vector2(0.415, -0.13), new THREE.Vector2(0.44, -0.1),
+        new THREE.Vector2(0.44, 0.1), new THREE.Vector2(0.415, 0.13), new THREE.Vector2(0.33, 0.13),
+      ], 40); geos.push(tireG);
+      const barrelG = new THREE.CylinderGeometry(0.335, 0.335, 0.26, 32, 1, true); geos.push(barrelG);
+      const lipRG = new THREE.TorusGeometry(0.33, 0.014, 6, 40); geos.push(lipRG);
+      const backG = new THREE.CircleGeometry(0.33, 32); geos.push(backG);
+      const discG = new THREE.CylinderGeometry(0.26, 0.26, 0.03, 32); geos.push(discG);
+      const hubG = new THREE.CylinderGeometry(0.07, 0.07, 0.06, 16); geos.push(hubG);
+      const spokeG = rbox(0.62, 0.042, 0.05, 0.015);
       const coilPts: T.Vector3[] = []; for (let i = 0; i <= 120; i++) { const a = i / 120 * Math.PI * 12; coilPts.push(new THREE.Vector3(Math.cos(a) * 0.09, i / 120, Math.sin(a) * 0.09)); }
       const coilG = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coilPts), 240, 0.018, 6); geos.push(coilG);
       const shockG = new THREE.CylinderGeometry(0.035, 0.035, 1, 10); geos.push(shockG);
       type Wheel = { g: T.Group; spin: T.Group; coil: T.Mesh; shock: T.Mesh; x: number; z: number; disc: T.Mesh };
       const wheels: Wheel[] = [];
-      for (const x of [1.35, -1.35]) for (const z of [0.86, -0.86]) {
-        const g = new THREE.Group(); g.position.set(x, 0.42, z); car.add(g);
+      for (const x of [WX, -WX]) for (const z of [0.86, -0.86]) {
+        const out = z > 0 ? 1 : -1; // наружная сторона колеса
+        const g = new THREE.Group(); g.position.set(x, WY, z); car.add(g);
         const spin = new THREE.Group(); g.add(spin);
         const zone = x > 0 && z > 0 ? "wheels" : x < 0 ? "suspension" : "wheels";
         const t = mesh(tireG, M.tire, 0, 0, 0, zone, spin); t.rotation.x = Math.PI / 2;
-        const r = mesh(rimG, M.rim, 0, 0, 0, zone, spin); r.rotation.x = Math.PI / 2; r.scale.set(1, 1, 1);
-        const hub = mesh(hubG, M.body, 0, 0, 0, zone, spin); hub.rotation.x = Math.PI / 2;
-        const spokeG = rbox(0.44, 0.06, 0.37, 0.02);
-        for (let k = 0; k < 3; k++) { const s = mesh(spokeG, M.steel, 0, 0, 0, zone, spin); s.rotation.z = k * Math.PI / 3; }
-        const disc = mesh(discG, M.disc, 0, 0, z > 0 ? -0.2 : 0.2, zone, g); disc.rotation.x = Math.PI / 2;
-        mesh(rbox(0.16, 0.12, 0.08, 0.03), M.glow, 0.17, 0.12, z > 0 ? -0.2 : 0.2, zone, g); // суппорт
-        const coil = mesh(coilG, M.glow, 0, 0, z > 0 ? -0.36 : 0.36, "suspension", g);
-        const shock = mesh(shockG, M.steel, 0, 0, z > 0 ? -0.36 : 0.36, "suspension", g);
+        const b = mesh(barrelG, M.barrel, 0, 0, 0, zone, spin); b.rotation.x = Math.PI / 2;
+        mesh(lipRG, M.steel, 0, 0, out * 0.125, zone, spin);
+        const back = mesh(backG, M.black, 0, 0, -out * 0.1, zone, spin); if (out < 0) back.rotation.y = Math.PI;
+        for (let k = 0; k < 5; k++) { const s = mesh(spokeG, M.spoke, 0, 0, out * 0.1, zone, spin); s.rotation.z = k * Math.PI / 5; }
+        const hub = mesh(hubG, M.dark, 0, 0, out * 0.11, zone, spin); hub.rotation.x = Math.PI / 2;
+        const disc = mesh(discG, M.disc, 0, 0, -out * 0.03, zone, g); disc.rotation.x = Math.PI / 2;
+        const cal = mesh(rbox(0.2, 0.11, 0.06, 0.03), M.glow, 0.16, 0.17, out * 0.02, zone, g); cal.rotation.z = -0.8; // суппорт
+        const coil = mesh(coilG, M.glow, 0, 0, -out * 0.36, "suspension", g);
+        const shock = mesh(shockG, M.steel, 0, 0, -out * 0.36, "suspension", g);
         wheels.push({ g, spin, coil, shock, x, z, disc });
       }
 
@@ -301,14 +383,14 @@ export default function Car3D({ zones, cur, onPick, children }: Props) {
         lift.position.y = S.lift * 0.85;
         yaw.rotation.y = S.yaw;
         liftRig.visible = S.lift > 0.01;
-        const lh = S.lift * 0.85 + 0.4; // высота площадки (под днищем)
+        const lh = S.lift * 0.85 + 0.26; // высота площадки (под днищем)
         platform.position.y = lh;
         const ang = Math.asin(Math.min(0.95, (lh - 0.06) / BAR));
         for (const b of bars) { b.position.y = (lh + 0.06) / 2; b.rotation.z = ang * b.userData.d; }
         for (const w of wheels) {
           const drop = S.lift * 0.22;
-          w.g.position.y = 0.42 - drop;
-          const top = 0.62 + drop; // до кузова
+          w.g.position.y = WY - drop;
+          const top = 0.5 + drop; // до кузова
           w.coil.position.y = 0.05; w.coil.scale.y = top - 0.05;
           w.shock.position.y = top / 2 + 0.03; w.shock.scale.y = top;
           w.coil.visible = w.shock.visible = S.lift > 0.02;

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { heroImage, site } from "@/data/site";
-import { priceFor, quick, rub } from "@/data/services";
+import QuickPrices from "./QuickPrices";
 import OpenNow from "./OpenNow";
 import Reviews from "./Reviews";
 import Prices from "./Prices";
@@ -11,6 +11,7 @@ import { Footer, Header } from "./Chrome";
 import ArticlesTeaser from "./ArticlesTeaser";
 import HeroSearch from "./HeroSearch";
 import Messengers from "./Messengers";
+import { getContent } from "@/lib/content";
 
 // Только то, что подтверждено карточкой Яндекса и отзывами клиентов.
 const perks = [
@@ -47,7 +48,8 @@ function Cta({ note = "Перезвоним и подберём удобное �
   );
 }
 
-export default function Sections() {
+export default async function Sections() {
+  const { badge } = await getContent();
   return (
     <>
       <Intro />
@@ -62,18 +64,9 @@ export default function Sections() {
         </picture>
         <div className="wrap hero-in">
           <p className="eyebrow">Автосервис в Лисьем Носу · 2 подъёмника</p>
-          <h1>Ремонт и ТО <em>без сюрпризов в&nbsp;счёте</em></h1>
+          <h1>Ремонт, обслуживание и шиномонтаж вашего автомобиля, <em>с&nbsp;вниманием к&nbsp;деталям</em></h1>
           <p className="lead hero-lead">Показываем поломку прямо на подъёмнике и согласуем смету до начала работ. Двигатель, ходовая, тормоза, ТО, шиномонтаж и аквабласт.</p>
-          <ul className="hero-quick" aria-label="Популярные услуги и цены">
-            {quick.map((q) => {
-              const p = priceFor(q.zone, q.name);
-              return (
-                <li key={q.label}>
-                  <Book topic={q.label} className="hq"><span>{q.label}</span><b>{p ? rub(p) : "по запросу"}</b></Book>
-                </li>
-              );
-            })}
-          </ul>
+          <QuickPrices />
           <HeroSearch />
           <div className="row">
             <Book />
@@ -82,8 +75,8 @@ export default function Sections() {
           <ul className="hero-facts">
             <li className="hf-rate">
               <a href={site.orgReviews} target="_blank" rel="noreferrer">
-                <b>{site.rating} <span className="stars" aria-label="5 звёзд">★★★★★</span></b>
-                <span>{site.votes} оценок на Яндекс Картах</span>
+                <b>{badge.rating} <span className="stars" aria-label="5 звёзд">★★★★★</span></b>
+                <span>{badge.votes} оценок на Яндекс Картах</span>
               </a>
             </li>
             <li><b>10–21</b><span>ежедневно <OpenNow /></span></li>
@@ -147,7 +140,7 @@ export default function Sections() {
               <dt>Адрес</dt><dd>{site.address}</dd>
               <dt>Часы</dt><dd>{site.hours} <OpenNow /></dd>
               <dt>Электричка</dt><dd>{site.station}</dd>
-              <dt>Телефон</dt><dd><a href={site.phoneHref}>{site.phone}</a></dd>
+              <dt>Телефон</dt><dd><a href={site.phoneHref}>{site.phone}</a><br /><span className="muted">короткий номер {site.phoneShort}</span></dd>
             </dl>
             <div className="row">
               <Book />

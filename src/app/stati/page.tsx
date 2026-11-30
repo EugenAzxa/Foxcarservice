@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Footer, Header } from "@/components/Chrome";
-import { readMin, ruDate, sorted } from "@/data/articles";
+import { readMin, ruDate } from "@/data/articles";
+import { getArticles } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Статьи об обслуживании автомобиля - FOX Car Service, Лисий Нос",
@@ -9,8 +10,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/stati" },
 };
 
-export default function Articles() {
-  const list = sorted();
+export default async function Articles() {
+  const list = await getArticles();
   const tags = [...new Set(list.map((a) => a.tag))];
   return (
     <>
@@ -24,7 +25,8 @@ export default function Articles() {
           <div className="arts">
             {list.map((a) => (
               <Link key={a.slug} className="art-card" href={`/stati/${a.slug}`}>
-                <span className="art-tag">{a.tag}</span>
+                {a.cover && <img className="art-card-cover" src={a.cover} alt="" loading="lazy" />}
+              <span className="art-tag">{a.tag}</span>
                 <h2>{a.title}</h2>
                 <p>{a.description}</p>
                 <span className="art-meta">{ruDate(a.date)} · {readMin(a)} мин</span>

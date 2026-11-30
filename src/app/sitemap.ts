@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
-import { articles } from "@/data/articles";
+import { getArticles } from "@/lib/content";
 
 const BASE = "https://foxcarservice.vercel.app";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const articles = await getArticles();
   return [
     { url: `${BASE}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${BASE}/stati`, changeFrequency: "weekly", priority: 0.8 },

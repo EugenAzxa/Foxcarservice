@@ -7,9 +7,11 @@ import Link from "next/link";
 import { openBooking } from "./Book";
 import { SUGGEST, search } from "@/lib/search";
 import { rub } from "@/data/services";
+import { usePrice } from "./SiteContent";
 
 export default function HeroSearch() {
   const [q, setQ] = useState("");
+  const priceOf = usePrice();
   const [focus, setFocus] = useState(false);
   const hits = useMemo(() => search(q), [q]);
   const t = q.trim();
@@ -44,7 +46,7 @@ export default function HeroSearch() {
             <li key={h.title}>
               <button type="button" className="hs-it" onClick={() => book(h.title)}>
                 <span className="hs-t"><b>{h.title}</b><small>{h.sub}</small></span>
-                <span className="hs-p">{h.price ? rub(h.price) : "цена после осмотра"}</span>
+                <span className="hs-p">{(() => { const p = priceOf(h.zone, h.title, h.price); return p ? rub(p) : "цена после осмотра"; })()}</span>
                 <span className="hs-go">Записаться</span>
               </button>
             </li>

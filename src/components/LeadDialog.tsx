@@ -1,8 +1,8 @@
 "use client";
-// Окно заявки: имя, телефон, авто / что беспокоит + обязательное согласие на
+// Окно заявки: имя, телефон, авто, что беспокоит + обязательное согласие на
 // обработку ПД (152-ФЗ, по умолчанию не отмечено). Плюс мессенджеры и звонок.
-// Заявка уходит в /api/lead (Telegram-бот сервиса). Если бот ещё не подключён,
-// показываем кнопки отправить ту же заявку в WhatsApp / Telegram.
+// Заявка уходит в /api/lead (Telegram-бот сервиса). Только если отправка реально не удалась,
+// показываем кнопки отправить ту же заявку в WhatsApp / Telegram / MAX или позвонить.
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BOOK_EVENT } from "./Book";
@@ -13,7 +13,7 @@ type State = "form" | "sending" | "sent" | "manual";
 export default function LeadDialog() {
   const dlg = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState<State>("form");
-  const [f, setF] = useState({ name: "", phone: "", car: "", agree: false, hp: "" });
+  const [f, setF] = useState({ name: "", phone: "", car: "", issue: "", agree: false, hp: "" });
   const [err, setErr] = useState("");
 
   useEffect(() => {
@@ -21,8 +21,8 @@ export default function LeadDialog() {
       const { topic, text } = (e as CustomEvent<{ topic?: string; text?: string }>).detail ?? {};
       setState((s) => (s === "sending" ? s : "form"));
       setErr("");
-      if (text) setF((x) => ({ ...x, car: text }));
-      else if (topic) setF((x) => ({ ...x, car: x.car ? x.car : `${topic}: ` }));
+      if (text) setF((x) => ({ ...x, issue: text }));
+      else if (topic) setF((x) => ({ ...x, issue: x.issue ? x.issue : `${topic}. ` }));
       dlg.current?.showModal();
     };
     addEventListener(BOOK_EVENT, open);
@@ -32,7 +32,7 @@ export default function LeadDialog() {
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setF((x) => ({ ...x, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value }));
 
-  const text = `Здравствуйте! Хочу записаться в FOX Car Service.\nИмя: ${f.name}\nТелефон: ${f.phone}${f.car ? `\nАвто / вопрос: ${f.car}` : ""}`;
+  const text = `Здравствуйте! Хочу записаться в FOX Car Service.\nИмя: ${f.name}\nТелефон: ${f.phone}${f.car ? `\nАвто: ${f.car}` : ""}${f.issue ? `\nЧто беспокоит: ${f.issue}` : ""}`;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,7 +81,8 @@ export default function LeadDialog() {
           <form className="lead-form" onSubmit={submit} noValidate>
             <label>Имя<input name="name" autoComplete="given-name" value={f.name} onChange={set("name")} required maxLength={60} /></label>
             <label>Телефон<input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+7" value={f.phone} onChange={set("phone")} required maxLength={20} /></label>
-            <label>Авто и что беспокоит<textarea name="car" rows={3} placeholder="Например: Kia Rio 2017, стучит спереди справа" value={f.car} onChange={set("car")} maxLength={600} /></label>
+            <label>Авто<input name="car" placeholder="Например: Kia Rio 2017" value={f.car} onChange={set("car")} maxLength={120} /></label>
+            <label>Что беспокоит<textarea name="issue" rows={3} placeholder="Например: стучит спереди справа" value={f.issue} onChange={set("issue")} maxLength={600} /></label>
             <input className="hp" name="website" tabIndex={-1} autoComplete="off" value={f.hp} onChange={set("hp")} aria-hidden="true" />
             <label className="check">
               <input type="checkbox" name="agree" checked={f.agree} onChange={set("agree")} required />

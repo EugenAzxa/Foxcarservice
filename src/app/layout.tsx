@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Montserrat } from "next/font/google";
 import { site } from "@/data/site";
+import { DEFAULT_WORKS, getContent } from "@/lib/content";
+import { SiteContentProvider } from "@/components/SiteContent";
 import "./globals.css";
 
 // Montserrat: тот же шрифт, что на плакатах и прайсах FOX (жирные заголовки капсом).
@@ -13,20 +15,22 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#0a0a0a" };
 
-const ld = {
+const ldBase = {
   "@context": "https://schema.org", "@type": "AutoRepair", name: "FOX Car Service", telephone: "+79533702010", logo: "https://foxcarservice.vercel.app/brand/logo.png", image: "https://foxcarservice.vercel.app/photo/hero-wide.jpg",
   address: { "@type": "PostalAddress", streetAddress: "Большой просп., 10", addressLocality: "посёлок Лисий Нос", addressCountry: "RU" },
   geo: { "@type": "GeoCoordinates", latitude: site.lat, longitude: site.lon },
   openingHours: "Mo-Su 10:00-21:00",
-  aggregateRating: { "@type": "AggregateRating", ratingValue: 5, ratingCount: site.votes },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const c = await getContent();
+  const ld = { ...ldBase, aggregateRating: { "@type": "AggregateRating", ratingValue: Number(c.badge.rating.replace(",", ".")), ratingCount: c.badge.votes } };
+  const value = { prices: c.prices, badge: c.badge, hiddenReviews: c.hiddenReviews, works: c.works ?? DEFAULT_WORKS };
   return (
     <html lang="ru" className={font.variable}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-        {children}
+        <SiteContentProvider value={value}>{children}</SiteContentProvider>
       </body>
     </html>
   );

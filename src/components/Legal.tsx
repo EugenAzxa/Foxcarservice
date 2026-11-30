@@ -18,7 +18,7 @@ export default function Legal({ title, children }: { title: string; children: Re
         <p>
           {operator.name}, ИНН {operator.inn}, ОГРНИП {operator.ogrn}.<br />
           Адрес: {operator.address}.<br />
-          Телефон: <a href={site.phoneHref}>{site.phone}</a>. Эл. почта: {operator.email}.
+          Телефон: <a href={site.phoneHref}>{site.phone}</a>{operator.email ? <>. Эл. почта: {operator.email}</> : null}.
         </p>
       </article>
     </div>

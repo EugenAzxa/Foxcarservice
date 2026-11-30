@@ -8,6 +8,7 @@ export type Article = {
   date: string; // YYYY-MM-DD
   tag: string;
   topic?: string; // тема для заявки по кнопке «Записаться»
+  cover?: string; // обложка (URL), статьи из кабинета
   body: string;
 };
 

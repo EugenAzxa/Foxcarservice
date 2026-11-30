@@ -1,7 +1,7 @@
 "use client";
 // Работы из бокса: настоящие фото из галереи сервиса на Яндекс Картах и из отзывов.
-// Админ добавляет новые в /admin (демо: хранится в этом браузере).
-import { useWorks } from "@/lib/demo";
+// Мастера добавляют новые в кабинете /admin (хранятся в Vercel Blob).
+import { useSiteContent } from "./SiteContent";
 import { site } from "@/data/site";
 import Book from "./Book";
 
@@ -9,7 +9,7 @@ const MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "и�
 const short = (d: string) => { const [, m, day] = d.split("-").map(Number); return `${day} ${MONTHS[m - 1]}`; };
 
 export default function Works() {
-  const works = useWorks();
+  const { works } = useSiteContent();
   return (
     <section className="sec" id="raboty">
       <div className="wrap">

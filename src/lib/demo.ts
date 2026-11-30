@@ -1,32 +1,15 @@
 "use client";
-// ДЕМО-хранилище. Настоящей базы нет: всё живёт в localStorage этого браузера.
-// Сделано, чтобы показать клиенту, как работают админка, запись и «Мои записи».
-// Когда понадобится рабочая версия, эти функции заменяются запросами к API.
+// ДЕМО-хранилище для демо-приложения /app: записи и «Мои записи» живут в localStorage этого браузера.
+// Кабинет мастеров (/admin) работает по-настоящему через Vercel Blob и Telegram (src/lib/content.ts).
 import { useEffect, useState } from "react";
-import { zones } from "@/data/services";
 
-export type Work = { id: string; title: string; car: string; text: string; photo: string; date: string; tag?: string };
 export type Booking = {
   id: string; name: string; phone: string; car: string; service: string;
   day: string; time: string; post: 1 | 2; status: "new" | "confirmed" | "done"; demo?: boolean;
 };
 
-const K = { prices: "fox.prices", works: "fox.works2", bookings: "fox.bookings", mine: "fox.mine" };
+const K = { bookings: "fox.bookings", mine: "fox.mine" };
 const EVT = "fox-demo";
-
-// Настоящие работы: фото из галереи карточки FOX на Яндекс Картах и из отзывов клиентов
-// (скачаны 20.11.2026 с согласия пользователя, исходники в Материалы/). Подписи только по тому,
-// что видно на фото. Админ может добавить свои работы сверху (демо, в этом браузере).
-const DEMO_WORKS: Work[] = [
-  { id: "y1", title: "Суппорты до и после аквабласта", car: "", tag: "Аквабласт деталей", text: "", photo: "/works/supporty-akvablast.jpg", date: "" },
-  { id: "y2", title: "Головка блока и привод ГРМ на разборке", car: "", tag: "Ремонт двигателя", text: "", photo: "/works/dvigatel-gbc-grm.jpg", date: "" },
-  { id: "y3", title: "Двигатель с коробкой снят в сборе", car: "", tag: "Ремонт двигателя", text: "", photo: "/works/dvigatel-v-sbore.jpg", date: "" },
-  { id: "y4", title: "Volkswagen Scirocco: блок цилиндров и ГБЦ", car: "", tag: "Ремонт двигателя", text: "", photo: "/works/scirocco-blok-gbc.jpg", date: "" },
-  { id: "y5", title: "Впускной коллектор и клапанная крышка после аквабласта", car: "", tag: "Аквабласт деталей · фото клиента", text: "", photo: "/works/kollektor-akvablast.jpg", date: "" },
-  { id: "y6", title: "Замена мотора", car: "", tag: "Ремонт двигателя · фото клиента", text: "", photo: "/works/zamena-motora.jpg", date: "" },
-  { id: "y7", title: "Mercedes-AMG в боксе", car: "", tag: "Обслуживание", text: "", photo: "/works/mercedes-amg.jpg", date: "" },
-  { id: "y8", title: "Новое сцепление, заказанное через сервис", car: "", tag: "Запчасти под заказ · фото клиента", text: "", photo: "/works/sceplenie.jpg", date: "" },
-];
 
 export const today = () => new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Moscow" }));
 export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -62,26 +45,6 @@ function useStored<T>(get: () => T, initial: T): T {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return v;
 }
-
-/* Цены: правки админа поверх src/data/services.ts. Ключ «зона/услуга». */
-export type PriceMap = Record<string, number | null>;
-export const priceKey = (zone: string, name: string) => `${zone}/${name}`;
-export const getPrices = () => read<PriceMap>(K.prices, {});
-export const setPrice = (key: string, value: number | null) => write(K.prices, { ...getPrices(), [key]: value });
-export const resetPrices = () => write(K.prices, {});
-export const usePrices = () => useStored(getPrices, {});
-export const priceOf = (map: PriceMap, zone: string, name: string, base?: number) => {
-  const k = priceKey(zone, name);
-  return k in map ? map[k] ?? undefined : base;
-};
-export const allServices = zones.flatMap((z) => z.services.map((s) => ({ zone: z.id, zoneTitle: z.title, ...s })));
-
-/* Работы */
-export const getWorks = () => read<Work[]>(K.works, DEMO_WORKS);
-export const addWork = (w: Omit<Work, "id" | "date">) =>
-  write(K.works, [{ ...w, id: `w${Date.now()}`, date: iso(today()) }, ...getWorks()]);
-export const removeWork = (id: string) => write(K.works, getWorks().filter((w) => w.id !== id));
-export const useWorks = () => useStored(getWorks, DEMO_WORKS);
 
 /* Записи */
 export const getBookings = () => read<Booking[] | null>(K.bookings, null) ?? demoBookings();

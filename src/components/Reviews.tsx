@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
 import { aspects, reviewPhotos, reviews, type Review } from "@/data/reviews";
 import Book from "./Book";
+import { useSiteContent } from "./SiteContent";
 
 const MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 const ruDate = (d: string) => { const [y, m, day] = d.split("-").map(Number); return `${day} ${MONTHS[m - 1]} ${y}`; };
@@ -16,6 +17,7 @@ function Star() {
 
 function Card({ r, i, onOpen, copy }: { r: Review; i: number; onOpen: (r: Review) => void; copy?: boolean }) {
   const ph = reviewPhotos[r.n];
+  const { badge } = useSiteContent();
   const long = r.t.length > (ph ? 120 : 230);
   return (
     <article className="rv has-ph">
@@ -26,7 +28,7 @@ function Card({ r, i, onOpen, copy }: { r: Review; i: number; onOpen: (r: Review
         </figure>
       ) : (
         <div className="rv-img rv-np" aria-hidden="true">
-          <span className="rv-hex">{site.rating}</span>
+          <span className="rv-hex">{badge.rating}</span>
           <small>оценка на Яндекс Картах</small>
         </div>
       )}
@@ -84,8 +86,10 @@ export default function Reviews() {
     else dlg.current?.close();
   }, [open]);
 
-  const a = reviews.filter((_, i) => i % 2 === 0);
-  const b = reviews.filter((_, i) => i % 2 === 1);
+  const { badge, hiddenReviews } = useSiteContent();
+  const shown = reviews.filter((r) => !hiddenReviews.includes(`${r.n}|${r.d}`));
+  const a = shown.filter((_, i) => i % 2 === 0);
+  const b = shown.filter((_, i) => i % 2 === 1);
 
   return (
     <section className="sec revs" id="reviews">
@@ -99,10 +103,10 @@ export default function Reviews() {
         </div>
         <div className="revs-side">
           <a className="rt" href={site.orgReviews} target="_blank" rel="noreferrer">
-            <span className="rt-n">{site.rating}</span>
+            <span className="rt-n">{badge.rating}</span>
             <span className="rt-t">
               <span className="rt-st" aria-hidden="true"><Star /><Star /><Star /><Star /><Star /></span>
-              <b>{site.votes} оценок · {site.reviews} отзывов</b>
+              <b>{badge.votes} оценок · {badge.reviews} отзывов</b>
               Награда «{site.award}»
             </span>
           </a>
