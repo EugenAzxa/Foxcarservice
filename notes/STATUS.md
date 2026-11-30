@@ -3,6 +3,15 @@
 Последнее обновление: 30.11.2026.
 
 ## Сейчас
+- **30.11, 18:00 — итог дня:**
+  - Хостинг: решили остаться на Vercel (VPS SpaceWeb распроданы, reg.ru 2 ГБ ≈ 1 474 ₽/мес с IP — запасной план, SSH-ключ ~/.ssh/foxcarservice_vps).
+  - Домен foxcarservice.ru (SpaceWeb, оплачен до 30.11.2027): в DNS SpaceWeb A @ 216.198.79.1 и 64.29.17.1, CNAME www → a7912a542878ab64.vercel-dns-017.com.; старые A на 77.222.40.45 удалены, почта не тронута. Домен добавлен в проект Vercel. На 18:03 зона .ru ещё отвечает NXDOMAIN (зарегистрирован 16:17) — ждём.
+  - Переезд на домен готов в ветке **domain-switch** (SITE_URL = https://foxcarservice.ru, 301 с www и foxcarservice.vercel.app, кроме /api/). Выложить: слить domain-switch в main, когда домен откроется; затем в кабинете «Подключить бота» (webhook на новый адрес).
+  - Google Tag Manager GTM-PGKHB2V8 — только после «Принять» в баннере cookie (src/components/Analytics.tsx), в политике раздел 8 про cookie и Google. Яндекс Вебмастер: файл public/yandex_606e1fe412b1370f.html + метатег. Google Search Console: ждём код «Тег HTML».
+  - Почта для запросов по ПД: nicolily666@inbox.ru (operator.email).
+  - Памятка «где что хранится» для владельца: Материалы/FOX - где что хранится.pdf (+ исходник .html).
+  - GitHub-репозиторий публичный — рекомендовано сделать приватным (ждём решения пользователя).
+  - Сеть: SSH к github.com:22 временами не отвечает — пушить через ssh://git@ssh.github.com:443/EugenAzxa/Foxcarservice.git.
 - **30.11, вечер:** бот @foxclients98bot подключён (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, ADMIN_PASSWORD заданы пользователем в Vercel), тестовая заявка ушла в чат. Кабинет: добавление/удаление услуг в прайсе, раздел «Акции» (блок на главной, просроченные скрываются сами), глаз в поле пароля. SEO/AI: /llms.txt и /llms-full.txt из данных кабинета, robots.txt для AI-ботов, IndexNow в Яндекс при правках (ключ public/73943522….txt), FAQPage, коды Search Console/Вебмастера через GOOGLE_SITE_VERIFICATION и YANDEX_VERIFICATION. Адрес сайта: SITE_URL в src/data/site.ts (или NEXT_PUBLIC_SITE_URL). Домен куплен в SpaceWeb (sweb.ru), имя ещё не прислали. Не сделано по просьбе пользователя: заявки в кабинете до нажатия «Записать».
 - **30.11, правки v3 (фидбек клиента 26.11):**
   - Кабинет мастеров теперь настоящий: вход по ADMIN_PASSWORD (Vercel), разделы Записи / Цены / Работы / Статьи / Отзывы / Настройки. Контент в Vercel Blob (стор foxcarservice-content, fra1), файлы версиями data/<секрет>/content.<время>.json, хранятся 10 последних; локально и в превью своя папка data-development / data-preview. Код: src/lib/content.ts, src/lib/auth.ts, src/app/api/admin/*.
