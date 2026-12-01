@@ -3,6 +3,7 @@
 Последнее обновление: 30.11.2026.
 
 ## Сейчас
+- **01.12 утро: сайт переехал на https://foxcarservice.ru** (SSL от Vercel). www и foxcarservice.vercel.app → 308 на основной домен, /api/ без переадресации (webhook бота пока на foxcarservice.vercel.app/api/telegram и работает; при желании переподключить кнопкой в кабинете). Ветка domain-switch слита в main.
 - **30.11, 18:00 — итог дня:**
   - Хостинг: решили остаться на Vercel (VPS SpaceWeb распроданы, reg.ru 2 ГБ ≈ 1 474 ₽/мес с IP — запасной план, SSH-ключ ~/.ssh/foxcarservice_vps).
   - Домен foxcarservice.ru (SpaceWeb, оплачен до 30.11.2027): в DNS SpaceWeb A @ 216.198.79.1 и 64.29.17.1, CNAME www → a7912a542878ab64.vercel-dns-017.com.; старые A на 77.222.40.45 удалены, почта не тронута. Домен добавлен в проект Vercel. На 18:03 зона .ru ещё отвечает NXDOMAIN (зарегистрирован 16:17) — ждём.
