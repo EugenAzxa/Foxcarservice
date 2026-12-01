@@ -4,6 +4,7 @@ import QuickPrices from "./QuickPrices";
 import OpenNow from "./OpenNow";
 import Reviews from "./Reviews";
 import Prices from "./Prices";
+import Anatomy from "./Anatomy";
 import Works from "./Works";
 import Intro from "./Intro";
 import Book from "./Book";
@@ -88,6 +89,7 @@ export default async function Sections() {
 
       <Promos />
       <Reviews />
+      <Anatomy />
       <Prices />
 
       <section className="sec" id="boks">
