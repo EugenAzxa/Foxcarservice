@@ -1,6 +1,9 @@
 # Спецификация Yandex API Gateway «fox-proxy»: посредник www.foxcarservice.ru → Vercel.
 # Зачем: российские провайдеры обрывают прямые соединения с Vercel на ~16 КБ, а с серверами
-# Яндекса — нет. Шлюз принимает посетителя в России и забирает страницу с foxcarservice.vercel.app.
+# Яндекса — нет. Шлюз принимает посетителя в России и забирает страницу с origin.foxcarservice.ru.
+# Почему origin, а не foxcarservice.vercel.app: у vercel.app два IP, и 64.29.17.67 из части российских сетей
+# (в т.ч. из Яндекс Облака) недоступен — каждый второй запрос падал с 503. origin.foxcarservice.ru —
+# A-запись в SpaceWeb только на 216.198.79.1, домен добавлен в проект Vercel.
 # Заголовок X-Fox-Proxy говорит сайту не переадресовывать такой запрос (см. next.config.ts).
 # Лимит шлюза — 2,5 МБ на запрос/ответ (модель машины ~1 МБ, фото из кабинета сжимаются до 1600 px).
 openapi: 3.0.0
@@ -12,10 +15,10 @@ paths:
     x-yc-apigateway-any-method:
       x-yc-apigateway-integration:
         type: http
-        url: https://foxcarservice.vercel.app/
+        url: https://origin.foxcarservice.ru/
         headers:
           '*': '*'
-          Host: foxcarservice.vercel.app
+          Host: origin.foxcarservice.ru
           X-Fox-Proxy: '1'
         query:
           '*': '*'
@@ -26,10 +29,10 @@ paths:
     x-yc-apigateway-any-method:
       x-yc-apigateway-integration:
         type: http
-        url: https://foxcarservice.vercel.app/{path}
+        url: https://origin.foxcarservice.ru/{path}
         headers:
           '*': '*'
-          Host: foxcarservice.vercel.app
+          Host: origin.foxcarservice.ru
           X-Fox-Proxy: '1'
         query:
           '*': '*'

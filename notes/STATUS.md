@@ -67,3 +67,11 @@
 - Стиль (цвета, шрифт, кнопки, правила): design/STYLE.md.
 - Данные бренда: src/data/site.ts. Цены и узлы: src/data/services.ts.
 - Исходники генерации лежат локально в assets-src и Материалы (в git не входят).
+
+- **03.12:** сайт в России грузился «наполовину»: провайдеры обрывают соединения с Vercel на ~16 КБ (vercel.app тоже). Решение — посредник в Яндекс Облаке (аккаунт cloud-typhoon-542, платёжный аккаунт с картой MIR ••3371, грант 4 000 ₽ до 01.02.2027):
+  - API Gateway **fox-proxy** (d5d23rc6ados9c7iudij), спецификация в notes/yandex-gateway.yaml; логи выключены. Цена: 100 000 запросов/мес бесплатно, дальше ~1,17 $ за млн.
+  - Сертификат Let's Encrypt **www-foxcarservice** в Certificate Manager (продлевается сам, пока в SpaceWeb есть CNAME _acme-challenge.www → fpqlnr60oseeuk1j9lsq.cm.yandexcloud.net.).
+  - DNS SpaceWeb: www CNAME → d5d23rc6ados9c7iudij.laqt4bj7.apigw.yandexcloud.net.; origin A → 216.198.79.1 (служебный адрес, с него шлюз берёт страницы; добавлен в проект Vercel). Корень foxcarservice.ru по-прежнему A на Vercel и переадресует на www.
+  - Основной адрес сайта теперь **https://www.foxcarservice.ru** (SITE_URL). 64.29.17.67 (второй IP vercel.app) из части РФ-сетей недоступен — поэтому origin, а не vercel.app.
+  - Webhook Telegram остаётся на foxcarservice.vercel.app/api/telegram (Telegram ходит из-за границы).
+  - Сделать: добавить www.foxcarservice.ru в Яндекс Вебмастер и Google Search Console (переезд с foxcarservice.ru).
