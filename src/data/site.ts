@@ -1,7 +1,7 @@
 // Данные с карточки Яндекс Карт (org 57060239324). Название бренда меняется здесь.
 // Телефон, мессенджеры и реквизиты оператора ПД: менять только в этом файле.
 // Адрес сайта: при подключении своего домена поменять только здесь (или задать NEXT_PUBLIC_SITE_URL в Vercel).
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://foxcarservice.ru").replace(/\/$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.foxcarservice.ru").replace(/\/$/, "");
 export const SITE_HOST = SITE_URL.replace(/^https?:\/\//, "");
 
 export const site = {

@@ -1,0 +1,44 @@
+# Спецификация Yandex API Gateway «fox-proxy»: посредник www.foxcarservice.ru → Vercel.
+# Зачем: российские провайдеры обрывают прямые соединения с Vercel на ~16 КБ, а с серверами
+# Яндекса — нет. Шлюз принимает посетителя в России и забирает страницу с foxcarservice.vercel.app.
+# Заголовок X-Fox-Proxy говорит сайту не переадресовывать такой запрос (см. next.config.ts).
+# Лимит шлюза — 2,5 МБ на запрос/ответ (модель машины ~1 МБ, фото из кабинета сжимаются до 1600 px).
+openapi: 3.0.0
+info:
+  title: fox-proxy
+  version: 1.0.0
+paths:
+  /:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: http
+        url: https://foxcarservice.vercel.app/
+        headers:
+          '*': '*'
+          Host: foxcarservice.vercel.app
+          X-Fox-Proxy: '1'
+        query:
+          '*': '*'
+        timeouts:
+          connect: 5
+          read: 60
+  /{path+}:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: http
+        url: https://foxcarservice.vercel.app/{path}
+        headers:
+          '*': '*'
+          Host: foxcarservice.vercel.app
+          X-Fox-Proxy: '1'
+        query:
+          '*': '*'
+        timeouts:
+          connect: 5
+          read: 60
+      parameters:
+        - name: path
+          in: path
+          required: false
+          schema:
+            type: string

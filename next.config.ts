@@ -1,16 +1,24 @@
 import type { NextConfig } from "next";
 
-// Основной адрес — foxcarservice.ru. www и старый foxcarservice.vercel.app переадресуем туда (301),
-// чтобы поисковики не видели копий. /api/ не трогаем: webhook Telegram не ходит по переадресациям.
-const MAIN = "https://foxcarservice.ru";
+// Основной адрес — www.foxcarservice.ru. Он идёт через посредника в Яндекс Облаке (API Gateway),
+// потому что российские провайдеры режут прямые соединения с Vercel (страница обрывается на ~16 КБ).
+// Посредник ходит сюда на foxcarservice.vercel.app с заголовком x-fox-proxy — такие запросы не переадресуем.
+// foxcarservice.ru (без www) и прямые заходы на vercel.app переадресуем на www (301): ответ-переадресация
+// меньше 16 КБ и проходит даже через замедление. /api/ не трогаем: webhook Telegram не ходит по переадресациям.
+const MAIN = "https://www.foxcarservice.ru";
+const PAGES = "/:path((?!api/).*)";
 const config: NextConfig = {
   async redirects() {
-    return ["www.foxcarservice.ru", "foxcarservice.vercel.app"].map((host) => ({
-      source: "/:path((?!api/).*)",
-      has: [{ type: "host" as const, value: host }],
-      destination: `${MAIN}/:path`,
-      permanent: true,
-    }));
+    return [
+      { source: PAGES, has: [{ type: "host" as const, value: "foxcarservice.ru" }], destination: `${MAIN}/:path`, permanent: true },
+      {
+        source: PAGES,
+        has: [{ type: "host" as const, value: "foxcarservice.vercel.app" }],
+        missing: [{ type: "header" as const, key: "x-fox-proxy" }],
+        destination: `${MAIN}/:path`,
+        permanent: true,
+      },
+    ];
   },
 };
 export default config;
